@@ -1,0 +1,17 @@
+{
+  "name": "Estudio de suelo — Santiago Solar",
+  "short_name": "Suelo S. Solar",
+  "description": "Fichas de terreno del estudio de suelo de Santiago Solar (calicatas y horizontes, muestras, humedad y raíces), offline, con punto GPS y fotografías etiquetadas — Biocys",
+  "lang": "es-CL",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8f6f2",
+  "theme_color": "#5a3b22",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "estudio-de-suelo-santiago-solar",
+  "private": true,
+  "type": "module",
+  "description": "Solo para las herramientas y pruebas en Node (tools/, tests/). La app no necesita instalar nada.",
+  "scripts": {
+    "columnas": "node tools/generar_columnas.mjs",
+    "test": "node tests/probar_script.mjs"
+  }
+}

@@ -1,0 +1,190 @@
+# 🕳️ Estudio de suelo — Santiago Solar (Biocys)
+
+App instalable en el celular (PWA) y **100 % offline** para registrar en terreno
+el estudio de suelo de Santiago Solar, con **punto GPS** y **fotografías
+etiquetadas**. Funciona igual que la ficha de colecta de semillas
+([colectasemillas](https://github.com/Neecocad/colectasemillas)): todo se guarda
+en el celular sin señal y el botón **Sincronizar** lo envía a una planilla de
+Google Sheets y las fotos a Drive.
+
+> **PWA** = página web que se instala como app y funciona sin internet.
+> **IndexedDB** = la "base de datos" interna del navegador, donde quedan los
+> registros mientras no hay señal.
+
+## Las cuatro fichas
+
+Arriba del formulario se elige la ficha. Campos y listas vienen de
+`datos/Informacion_de_UH_y_calicatas.xlsx` (hojas *Parametros calicata +
+formulari*, *Parametros muestras de suelo*, *Parametros humedad* y *Parametros
+raices*).
+
+| Ficha | Qué es un registro | Fotos | Datos que se van agregando |
+|---|---|---|---|
+| 🕳️ **Calicata** | Descripción de una calicata: identificación, entorno y perfil | Entorno, limitante (si hay), perfil completo | **Horizontes** (O, A1, A2, B…), cada uno con su foto de detalle |
+| 🧪 **Muestra** | Una muestra de suelo (MA análisis químico o MI cilindro) | Lugar de extracción | — |
+| 💧 **Humedad** | Una evaluación de humedad en una calicata | Una por medición | **Mediciones por profundidad** |
+| 🌱 **Raíces** | Un individuo evaluado (espino, quillay o litre) | Individuo y sistema radicular | — |
+
+### Horizontes (y mediciones de humedad)
+
+En la sección **Horizontes** se toca **➕ Agregar horizonte** tantas veces como
+horizontes tenga el perfil, en orden desde la superficie. Cada horizonte se abre
+como una tarjeta con todos sus campos (designación, profundidades, límite,
+color Munsell, estructura, consistencias, textura, pedregosidad, raíces,
+porosidad, moteados, cementación, humedad, observaciones y foto de detalle).
+Al cerrarla queda el resumen, por ejemplo **Horizonte 2 · A1 · 5–25 cm**.
+
+- La profundidad de inicio de un horizonte nuevo parte donde terminó el anterior.
+- La designación se escribe libre en mayúsculas (O, A1, A2, Bt, BC, C, R…) y
+  debe partir con O, A, E, B, C o R.
+- **Número de horizontes** se cuenta solo.
+- En la planilla cada horizonte es **una fila** de la hoja *Horizontes*, con el
+  código de calicata, la UH, la fecha y el evaluador repetidos para poder filtrar.
+
+Las mediciones de humedad funcionan igual (hoja *Mediciones humedad*).
+
+### Lo que se completa solo
+
+- **UH** (y **sector** en humedad) al elegir la calicata, según el listado del Excel.
+- **Clase de pendiente** (A–I) desde el % medido; **clase de profundidad
+  efectiva** (D1–D5) desde los cm; **clase de pedregosidad subsuperficial**
+  (DP1–DP5) desde el %; **categoría de altura** (CA-1–3) desde la altura.
+  *Muy profundo (D6)* no tiene umbral en la tabla SAG, así que nunca se asigna solo.
+- **Código de muestra** `UH-Calicata-Tipo` (p. ej. `UH-07-12-MA`).
+- **Humedad promedio** de las repeticiones válidas.
+- **Días desde que se hizo la calicata** (lo pedido en la hoja de humedad): la
+  fecha de la calicata se completa sola si está registrada en el mismo celular;
+  si no, se escribe.
+- **Código de evaluación** de raíces: `RZ-AAAAMMDD-CódigoIndividuo`.
+- **Altitud**: se propone la del GPS si el celular la entrega (se puede corregir).
+
+### Reglas del formulario
+
+- **Todo es obligatorio salvo las observaciones** (y las repeticiones 2 y 3 de
+  humedad). Si falta algo, no se guarda: se marca en rojo y se lista arriba del
+  botón Guardar. Los campos que dependen de otro (p. ej. *tipo de erosión* solo
+  si hay erosión, *foto de la limitante* solo si hay limitante) aparecen y se
+  exigen solo cuando corresponde.
+- Muestras: si la profundidad no es 40 cm aparece un **aviso** (no impide guardar).
+- **Fecha y evaluador** se recuerdan para el siguiente registro **solo el mismo día**.
+
+### Fotografías
+
+La etiqueta va **dibujada sobre la foto** (WhatsApp y Drive borran los
+metadatos):
+
+```
+Estudio de suelo · Santiago Solar
+Calicata 12 · UH-07
+Horizonte A1 · 5–25 cm · Detalle
+Fecha: 14-12-2026 13:41
+UTM 19S: 334749 E · 6286318 N
+```
+
+Si se adjunta una foto antes de tomar el punto, la app toma el punto sola.
+Si se corrige un dato que sale en la etiqueta (la calicata, la designación),
+la etiqueta se vuelve a dibujar sobre la imagen original.
+
+## Sincronización con Google Sheets
+
+```
+Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas · Horizontes · Muestras · Humedad · Mediciones humedad · Raíces
+                                └─▶ Drive / Fotografías / Calicata NN /   y   Fotografías / Raíces / AAAAMMDD_UH /
+```
+
+- **Instalación del script:** [`apps-script/COMO-INSTALAR.md`](apps-script/COMO-INSTALAR.md).
+- **Por partes:** se envía el registro con sus fotos y, aparte, cada horizonte o
+  medición con la suya. Si algo falla por señal, el registro queda *Pendiente* y
+  la próxima vez se envía solo lo que faltó.
+- **Sin duplicados:** cada registro y cada horizonte tiene su ID; reenviar
+  actualiza la misma fila. Las fotos tampoco se duplican.
+- **Hoja Avance:** las 46 calicatas planificadas con UH y sector, y para cada
+  una si ya está descrita, cuántos horizontes, muestras (MA y MI) y mediciones
+  de humedad tiene, y su estado (*Pendiente*, *En curso*, *Completa* = descrita
+  + muestra MA + muestra MI + humedad). Arriba, los totales. Se calcula sola.
+- **Corregir:** en *Registros*, ✏️ abre el registro con las mismas validaciones.
+  El **punto y las fotos ya tomadas quedan bloqueados (🔒)** (se corrige lejos
+  del lugar). Se pueden **agregar o quitar horizontes**: al sincronizar, el
+  horizonte quitado desaparece de la planilla y su foto va a la papelera de Drive.
+- **Las correcciones se hacen en la app, no en la planilla**: lo editado a mano
+  en la planilla se pierde si el registro se vuelve a enviar.
+- **Eliminar en el celular** no borra nada en la planilla ni en Drive.
+- **Descargas sin internet** (pestaña Sincronizar): Excel con una hoja por tipo
+  de dato y .zip con las fotos ordenadas por carpeta.
+
+## Pendiente de definir con el equipo
+
+- **Planilla y carpeta de destino**: crear la planilla, pegar el script y pasar
+  la URL `/exec` (y el ID de la planilla) para dejarlos fijos en `js/sync.js`.
+- **Evaluadores**: hoy se escriben a mano (en mayúsculas). Si hay una lista de
+  nombres, se convierte en lista desplegable como en la colecta de semillas.
+- **Texturas**: la ficha dejó la fila sin categorías; se usan las 12 clases
+  texturales USDA (`js/fichas.js`, lista `textura`).
+- **Clasificación de infiltración**: Baja / Media / Rápida, a elección (la ficha
+  dice "definir clasificación"); si se definen umbrales en mm/h, se calcula sola.
+- **Unidad de humedad** del instrumento (hoy acepta 0 a 100).
+- **Raíces**: se agregó *Sin raíces* a la cantidad de raíces por horizonte, para
+  no obligar a marcar diámetros cuando no hay.
+
+## Estructura
+
+```
+index.html               · pantalla: Nuevo registro / Registros / Sincronizar
+css/styles.css           · estilos (colores tierra)
+js/fichas.js             · LAS CUATRO FICHAS: campos, listas, reglas y columnas de la planilla
+js/formulario.js         · dibuja una ficha, valida, GPS, fotos, horizontes que se agregan
+js/fotos.js              · etiqueta dibujada sobre la foto
+js/app.js                · selector de ficha, guardar, editar, lista, sincronizar
+js/catalogos-datos.js    · GENERADO: calicatas → UH → sector, lista de UH
+js/db.js                 · IndexedDB (guardado en el celular)
+js/sync.js               · envío por partes al Apps Script
+js/export.js             · Excel y .zip sin internet
+js/combobox.js, utm.js, xlsx-mini.js · copiados tal cual de colectasemillas
+apps-script/Codigo.gs    · script de Google (se pega en la planilla)
+tools/generar_catalogos.py · regenera las calicatas desde datos/
+tools/generar_columnas.mjs · copia las columnas de js/fichas.js al script
+tools/generar_iconos.py  · dibuja los íconos
+tests/                   · pruebas del script (Node) y de la app (Chromium)
+docs/PATRONES.md         · guía de patrones heredada de colectasemillas
+```
+
+## Cambiar campos o listas
+
+- **Listas y campos de las fichas:** `js/fichas.js`. Un campo nuevo va **al
+  final** de su ficha (o de los horizontes/mediciones) para no mover columnas de
+  la planilla. Después: `node tools/generar_columnas.mjs`, pegar el script nuevo
+  y publicar una **nueva versión**.
+- **Calicatas / UH:** reemplazar el Excel en `datos/` (mismo nombre) y correr
+  `python3 tools/generar_catalogos.py` (necesita `pip install openpyxl`).
+- Después de cualquier cambio, subir `CACHE` en `sw.js` y `VERSION` en
+  `js/app.js`; si no, los celulares pueden seguir con la versión anterior.
+
+## Publicar (GitHub Pages)
+
+1. **Settings → Pages → Deploy from a branch**, rama `main`, carpeta `/ (root)`.
+2. La app queda en `https://neecocad.github.io/Estudio-de-suelo-Biocys/`
+   (HTTPS: necesario para GPS, cámara e instalación).
+3. Android: Chrome → *Instalar aplicación*. iPhone: Safari → *Agregar a pantalla de inicio*.
+
+## Probar antes de salir a terreno
+
+1. **Sin señal:** con la app abierta una vez, modo avión, guardar una calicata
+   con dos horizontes y fotos.
+2. **Obligatorios:** Guardar con la ficha vacía → lista lo que falta, no guarda.
+3. **Automáticos:** calicata 12 → UH-07; pendiente 12 % → *Fuertemente inclinado (E)*.
+4. **Horizontes:** agregar O (0–5) y A1: A1 debe partir en 5.
+5. **Corrección:** ✏️ en la calicata → punto y fotos con 🔒; quitar un horizonte y guardar.
+
+Pruebas automáticas (para quien mantiene el código):
+
+```bash
+node tests/probar_script.mjs
+```
+
+```bash
+python3 -m http.server 8765
+```
+
+```bash
+node tests/probar_app.cjs ruta/a/una/foto.jpg
+```
