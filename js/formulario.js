@@ -31,6 +31,21 @@ export function uuid() {
   });
 }
 
+export const OPCION_OTRO = 'Otro (especificar)';
+
+// Mensaje si un número está fuera de su rango (o '' si está bien o vacío).
+function fueraDeRango(k, x) {
+  if (x === '' || x === undefined || x === null) return '';
+  if (!Number.isFinite(x)) return 'debe ser un número';
+  if (k.min !== undefined && k.max !== undefined && (x < k.min || x > k.max)) {
+    return `debe estar entre ${k.min} y ${k.max}${k.unidad === '%' ? ' %' : ''}`;
+  }
+  if (k.min !== undefined && x < k.min) return `debe ser al menos ${k.min}`;
+  if (k.max !== undefined && x > k.max) return `debe ser como máximo ${k.max}`;
+  if (k.entero && !Number.isInteger(x)) return 'debe ser un número entero';
+  return '';
+}
+
 // Etiqueta de la lista de calicatas: «Calicata 12 — UH-07 · sector Q».
 const etiquetaCalicata = (k) => `Calicata ${k.codigo} — ${k.uh} · sector ${k.sector}`;
 const OPCIONES_CALICATA = CALICATAS.map(etiquetaCalicata);
@@ -98,9 +113,9 @@ class Grupo {
       ctl.input.addEventListener('change', (e) => this.alElegirFoto(k, e));
       wrap.querySelector('.foto-preview button').addEventListener('click', () => this.quitarFoto(k));
     } else if (k.t === 'una' || k.t === 'varias') {
-      // Botones grandes (táctiles) en vez de una lista: se ve todo de una vez.
-      // Listas largas (más de 8) van en un desplegable.
-      if (k.t === 'una' && k.op.length > 8) {
+      // Elegir UNA opción: lista desplegable (pedido del equipo). Elegir VARIAS
+      // (p. ej. tipo de erosión): botones que se marcan y desmarcan.
+      if (k.t === 'una') {
         wrap.innerHTML = `<label for="${id}">${esc(k.n)}${opc}</label><select id="${id}">
           <option value="">— Selecciona —</option>${k.op.map((o) => `<option>${esc(o)}</option>`).join('')}</select>${ayuda}`;
         ctl.el = wrap.querySelector('select');
@@ -129,8 +144,19 @@ class Grupo {
       wrap.innerHTML = `<label for="${id}">${esc(k.n)}${opc}</label>
         <input type="text" id="${id}" placeholder="Escribe para buscar…" />${ayuda}`;
       ctl.el = wrap.querySelector('input');
-      const opciones = k.t === 'calicata' ? OPCIONES_CALICATA : k.op;
+      const opciones = k.t === 'calicata' ? OPCIONES_CALICATA : [...k.op, ...(k.otro ? [OPCION_OTRO] : [])];
       ctl.cb = new Combobox(ctl.el, { opciones: () => opciones, onCambio: () => this.form.cambio() });
+      if (k.otro) {
+        // «Otro (especificar)»: aparece un texto libre, que se guarda en mayúsculas
+        // en la misma columna (como el recolector en la colecta de semillas).
+        ctl.otroWrap = document.createElement('div');
+        ctl.otroWrap.className = 'otro hidden';
+        ctl.otroWrap.innerHTML = `<label for="${id}-otro">${esc(k.otroNombre || 'Especificar')}</label>
+          <input type="text" id="${id}-otro" class="mayusculas" />`;
+        ctl.otroEl = ctl.otroWrap.querySelector('input');
+        ctl.otroEl.addEventListener('input', () => { ctl.otroEl.value = ctl.otroEl.value.toUpperCase(); });
+        wrap.appendChild(ctl.otroWrap);
+      }
     } else {
       let control;
       if (k.t === 'area') control = `<textarea id="${id}" rows="3" placeholder="${esc(k.ph || '')}"></textarea>`;
@@ -151,6 +177,12 @@ class Grupo {
         });
       }
     }
+    if (k.t === 'num') {
+      // Fuera de rango se avisa al escribir, no recién al guardar.
+      ctl.rangoEl = document.createElement('p');
+      ctl.rangoEl.className = 'hint error hidden';
+      wrap.appendChild(ctl.rangoEl);
+    }
     if (k.aviso) {
       ctl.avisoEl = document.createElement('p');
       ctl.avisoEl.className = 'hint warn hidden';
@@ -168,10 +200,9 @@ class Grupo {
       const i = OPCIONES_CALICATA.indexOf(cb.valor);
       return i >= 0 ? CALICATAS[i].codigo : '';
     }
-    if (k.t === 'combo') return cb.valor;
-    if (k.t === 'una' && el.tagName !== 'SELECT') {
-      const b = el.querySelector('.chip[aria-pressed="true"]');
-      return b ? b.dataset.valor : '';
+    if (k.t === 'combo') {
+      if (k.otro && cb.valor === OPCION_OTRO) return this.ctl[f].otroEl.value.trim().toUpperCase();
+      return cb.valor;
     }
     if (k.t === 'varias') return [...el.querySelectorAll('.chip[aria-pressed="true"]')].map((b) => b.dataset.valor);
     const v = el.value.trim();
@@ -186,9 +217,12 @@ class Grupo {
     if (k.t === 'calicata') {
       const kk = CALICATAS.find((x) => x.codigo === String(v));
       cb.fijar(kk ? etiquetaCalicata(kk) : '');
-    } else if (k.t === 'combo') cb.fijar(v || '');
-    else if (k.t === 'una' && el.tagName !== 'SELECT') {
-      el.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.valor === v)));
+    } else if (k.t === 'combo') {
+      const esOtro = k.otro && v && !k.op.includes(v);
+      cb.fijar(esOtro ? OPCION_OTRO : (v || ''));
+      if (k.otro) ctl.otroEl.value = esOtro ? v : '';
+    } else if (k.t === 'una') {
+      el.value = k.op.includes(v) ? v : '';
     } else if (k.t === 'varias') {
       const set = new Set(Array.isArray(v) ? v : []);
       el.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(set.has(b.dataset.valor))));
@@ -217,6 +251,17 @@ class Grupo {
         ctl.el.value = calc ?? '';
         v = { ...v, [k.f]: calc };
       }
+      if (ctl.otroWrap) {
+        const otro = ctl.cb.valor === OPCION_OTRO;
+        ctl.otroWrap.classList.toggle('hidden', !otro);
+        if (!otro) ctl.otroEl.value = '';
+      }
+      if (ctl.rangoEl) {
+        const msg = fueraDeRango(k, v[k.f]);
+        ctl.rangoEl.textContent = msg ? `⚠ ${msg}` : '';
+        ctl.rangoEl.classList.toggle('hidden', !msg);
+        ctl.el.classList.toggle('invalido', !!msg);
+      }
       if (ctl.avisoEl) {
         const msg = ctl.wrap.classList.contains('hidden') ? '' : k.aviso(v);
         ctl.avisoEl.textContent = msg || '';
@@ -244,12 +289,9 @@ class Grupo {
       } else if (k.t === 'foto') {
         if (!this.fotos[k.f] && !k.opcional) msg = 'falta la fotografía';
       } else if (vacio(v[k.f])) {
-        if (!k.opcional) msg = 'falta completar';
+        if (!k.opcional) msg = k.otro && ctl.cb.valor === OPCION_OTRO ? 'falta escribir el nombre' : 'falta completar';
       } else if (k.t === 'num') {
-        const x = v[k.f];
-        if (k.min !== undefined && x < k.min) msg = `debe ser al menos ${k.min}`;
-        else if (k.max !== undefined && x > k.max) msg = `debe ser como máximo ${k.max}`;
-        else if (k.entero && !Number.isInteger(x)) msg = 'debe ser un número entero';
+        msg = fueraDeRango(k, v[k.f]);
       } else if (k.t === 'fecha' && v[k.f] > hoyLocal()) msg = 'no puede ser una fecha futura';
       if (!msg && k.valida) msg = k.valida(v) || '';
       if (msg) {

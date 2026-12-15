@@ -7,7 +7,7 @@ import * as SYNC from './sync.js';
 import { FICHAS, FICHA, PROYECTO } from './fichas.js';
 import { Formulario, hoyLocal, uuid } from './formulario.js';
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -83,7 +83,8 @@ function nombresDeFotos(reg) {
   const etiqueta = (campos, f) => slug(campos.find((k) => k.f === f).etiqueta);
   const base = {
     calicata: () => `${cal}_${fecha}_Calicata`,
-    muestra: () => `${cal}_${fecha}_Muestra-${reg.codigo_muestra}_${(reg.hora || '').replace(':', '')}`,
+    horizontes: () => `${cal}_${fecha}_Horizontes-${reg.record_id.slice(0, 4)}`,
+    muestra: () => `${cal}_${fecha}_Muestras_${(reg.hora || '').replace(':', '')}`,
     humedad: () => `${cal}_${fecha}_Humedad-${reg.record_id.slice(0, 4)}`,
     raices: () => `${slug(reg.codigo_evaluacion)}`,
   }[reg.ficha]();
@@ -92,7 +93,7 @@ function nombresDeFotos(reg) {
   if (ficha.repetible) {
     const r = ficha.repetible;
     for (const it of reg[r.f]) {
-      const quien = reg.ficha === 'calicata' ? `H${it.orden}-${slug(it.designacion)}` : `M${it.orden}-${slug(it.profundidad)}cm`;
+      const quien = reg.ficha === 'horizontes' ? `H${it.orden}-${slug(it.designacion)}` : `M${it.orden}-${slug(it.profundidad)}cm`;
       for (const [f, foto] of Object.entries(it.fotos)) foto.nombre = `${base}_${quien}_${etiqueta(r.campos, f)}.jpg`;
     }
   }

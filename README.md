@@ -11,7 +11,7 @@ Google Sheets y las fotos a Drive.
 > **IndexedDB** = la "base de datos" interna del navegador, donde quedan los
 > registros mientras no hay señal.
 
-## Las cuatro fichas
+## Las cinco fichas
 
 Arriba del formulario se elige la ficha. Campos y listas vienen de
 `datos/Informacion_de_UH_y_calicatas.xlsx` (hojas *Parametros calicata +
@@ -20,15 +20,19 @@ raices*).
 
 | Ficha | Qué es un registro | Fotos | Datos que se van agregando |
 |---|---|---|---|
-| 🕳️ **Calicata** | Descripción de una calicata: identificación, entorno y perfil | Entorno, limitante (si hay), perfil completo | **Horizontes** (O, A1, A2, B…), cada uno con su foto de detalle |
-| 🧪 **Muestra** | Una muestra de suelo (MA análisis químico o MI cilindro) | Lugar de extracción | — |
+| 🕳️ **Calicata** | Descripción de una calicata: identificación, entorno y perfil | Entorno, limitante (si hay) | — |
+| 🟫 **Horizontes** | Horizontes de una calicata registrados por una persona (asociados por el código de calicata) | Perfil completo | **Horizontes** (O, A1, A2, B…), cada uno con su foto de detalle |
+| 🧪 **Muestras** | La toma de muestras en una calicata: MA, MI o ambas, con la extracción en común | Una por muestra (MA y/o MI) | — |
 | 💧 **Humedad** | Una evaluación de humedad en una calicata | Una por medición | **Mediciones por profundidad** |
 | 🌱 **Raíces** | Un individuo evaluado (espino, quillay o litre) | Individuo y sistema radicular | — |
 
 ### Horizontes (y mediciones de humedad)
 
-En la sección **Horizontes** se toca **➕ Agregar horizonte** tantas veces como
-horizontes tenga el perfil, en orden desde la superficie. Cada horizonte se abre
+Los horizontes van en su **propia pestaña** (🟫 Horizontes). Primero se elige
+el **código de calicata**: así varias personas pueden describir la misma
+calicata (por ejemplo, una registra O y A1 y otra A2 y B) y todo queda junto en
+la planilla por ese código. Luego se toca **➕ Agregar horizonte** por cada
+horizonte que registra esa persona, en orden desde la superficie. Cada horizonte se abre
 como una tarjeta con todos sus campos (designación, profundidades, límite,
 color Munsell, estructura, consistencias, textura, pedregosidad, raíces,
 porosidad, moteados, cementación, humedad, observaciones y foto de detalle).
@@ -37,7 +41,8 @@ Al cerrarla queda el resumen, por ejemplo **Horizonte 2 · A1 · 5–25 cm**.
 - La profundidad de inicio de un horizonte nuevo parte donde terminó el anterior.
 - La designación se escribe libre en mayúsculas (O, A1, A2, Bt, BC, C, R…) y
   debe partir con O, A, E, B, C o R.
-- **Número de horizontes** se cuenta solo.
+- **Número de horizontes** de la calicata se escribe a mano (el total del
+  perfil, aunque esa persona registre solo algunos).
 - En la planilla cada horizonte es **una fila** de la hoja *Horizontes*, con el
   código de calicata, la UH, la fecha y el evaluador repetidos para poder filtrar.
 
@@ -46,11 +51,9 @@ Las mediciones de humedad funcionan igual (hoja *Mediciones humedad*).
 ### Lo que se completa solo
 
 - **UH** (y **sector** en humedad) al elegir la calicata, según el listado del Excel.
-- **Clase de profundidad
-  efectiva** (D1–D5) desde los cm; **clase de pedregosidad subsuperficial**
-  (DP1–DP5) desde el %; **categoría de altura** (CA-1–3) desde la altura.
-  *Muy profundo (D6)* no tiene umbral en la tabla SAG, así que nunca se asigna solo.
-- **Código de muestra** `UH-Calicata-Tipo` (p. ej. `UH-07-12-MA`).
+- **Clase de pedregosidad subsuperficial** (DP1–DP5) desde el %; **categoría
+  de altura** (CA-1–3) desde la altura.
+- **Códigos de muestra** `UH-Calicata-Tipo` (p. ej. `UH-07-12-MA` y `UH-07-12-MI`).
 - **Humedad promedio** de las repeticiones válidas.
 - **Días desde que se hizo la calicata** (lo pedido en la hoja de humedad): la
   fecha de la calicata se completa sola si está registrada en el mismo celular;
@@ -65,6 +68,15 @@ Las mediciones de humedad funcionan igual (hoja *Mediciones humedad*).
   botón Guardar. Los campos que dependen de otro (p. ej. *tipo de erosión* solo
   si hay erosión, *foto de la limitante* solo si hay limitante) aparecen y se
   exigen solo cuando corresponde.
+- **Elegir una opción = lista desplegable.** Solo donde se puede marcar más
+  de una (p. ej. *tipo de erosión*, *muestras tomadas*) se usan botones.
+- **Profundidad efectiva** se elige de la lista de rangos (D1 menor de 20 cm …
+  D5 mayor de 90 cm, D6 muy profundo).
+- **Porcentajes** (cobertura vegetal, afloramiento rocoso, pedregosidad) solo
+  entre 0 y 100: si no, aparece el aviso en rojo y no se guarda.
+- **Evaluador**: lista en orden alfabético (Barbara Aros, Cristian Morales,
+  Hector Díaz, Mauricio Lemus, Nicolás Calderón, Sabina Madariaga) que se filtra
+  al escribir; *Otro (especificar)* permite escribir otro nombre (queda en mayúsculas).
 - Muestras: si la profundidad no es 40 cm aparece un **aviso** (no impide guardar).
 - **Fecha y evaluador** se recuerdan para el siguiente registro **solo el mismo día**.
 
@@ -88,7 +100,7 @@ la etiqueta se vuelve a dibujar sobre la imagen original.
 ## Sincronización con Google Sheets
 
 ```
-Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas · Horizontes · Muestras · Humedad · Mediciones humedad · Raíces
+Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas · Registro horizontes · Horizontes · Muestras · Humedad · Mediciones humedad · Raíces
                                 └─▶ Drive / Fotografías / Calicata NN /   y   Fotografías / Raíces / AAAAMMDD_UH /
 ```
 
@@ -108,6 +120,9 @@ Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas ·
   horizonte quitado desaparece de la planilla y su foto va a la papelera de Drive.
 - **Las correcciones se hacen en la app, no en la planilla**: lo editado a mano
   en la planilla se pierde si el registro se vuelve a enviar.
+- **Columnas por título:** el script ubica cada dato por el título de la
+  columna. Si un campo se quita de la app, su columna queda en la planilla con
+  los datos antiguos (no se borra nada) y los campos nuevos se agregan al final.
 - **Eliminar en el celular** no borra nada en la planilla ni en Drive.
 - **Descargas sin internet** (pestaña Sincronizar): Excel con una hoja por tipo
   de dato y .zip con las fotos ordenadas por carpeta.
@@ -116,8 +131,6 @@ Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas ·
 
 - **Planilla y carpeta de destino**: crear la planilla, pegar el script y pasar
   la URL `/exec` (y el ID de la planilla) para dejarlos fijos en `js/sync.js`.
-- **Evaluadores**: hoy se escriben a mano (en mayúsculas). Si hay una lista de
-  nombres, se convierte en lista desplegable como en la colecta de semillas.
 - **Texturas**: la ficha dejó la fila sin categorías; se usan las 12 clases
   texturales USDA (`js/fichas.js`, lista `textura`).
 - **Clasificación de infiltración**: Baja / Media / Rápida, a elección (la ficha
@@ -131,7 +144,7 @@ Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas ·
 ```
 index.html               · pantalla: Nuevo registro / Registros / Sincronizar
 css/styles.css           · estilos (colores tierra)
-js/fichas.js             · LAS CUATRO FICHAS: campos, listas, reglas y columnas de la planilla
+js/fichas.js             · LAS CINCO FICHAS: campos, listas, reglas y columnas de la planilla
 js/formulario.js         · dibuja una ficha, valida, GPS, fotos, horizontes que se agregan
 js/fotos.js              · etiqueta dibujada sobre la foto
 js/app.js                · selector de ficha, guardar, editar, lista, sincronizar
@@ -169,11 +182,11 @@ docs/PATRONES.md         · guía de patrones heredada de colectasemillas
 ## Probar antes de salir a terreno
 
 1. **Sin señal:** con la app abierta una vez, modo avión, guardar una calicata
-   con dos horizontes y fotos.
+   y, en la pestaña Horizontes, dos horizontes con fotos.
 2. **Obligatorios:** Guardar con la ficha vacía → lista lo que falta, no guarda.
-3. **Automáticos:** calicata 12 → UH-07; profundidad efectiva 60 cm → *Ligeramente profundo (D3)*.
+3. **Automáticos:** calicata 12 → UH-07; muestra MA y MI → `UH-07-12-MA` y `UH-07-12-MI`.
 4. **Horizontes:** agregar O (0–5) y A1: A1 debe partir en 5.
-5. **Corrección:** ✏️ en la calicata → punto y fotos con 🔒; quitar un horizonte y guardar.
+5. **Corrección:** ✏️ en el registro de horizontes → punto y fotos con 🔒; quitar un horizonte y guardar.
 
 Pruebas automáticas (para quien mantiene el código):
 

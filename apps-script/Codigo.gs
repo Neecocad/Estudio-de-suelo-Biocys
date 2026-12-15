@@ -5,7 +5,7 @@
  *   1. guarda las fotografías en Drive, en  Fotografías / Calicata NN /  (o
  *      Fotografías / Raíces / AAAAMMDD_UH /  para la ficha de raíces);
  *   2. escribe (o actualiza) una fila por registro en su hoja:
- *        Calicatas · Horizontes · Muestras · Humedad · Mediciones humedad · Raíces
+ *        Calicatas · Registro horizontes · Horizontes · Muestras · Humedad · Mediciones humedad · Raíces
  *   3. mantiene la hoja "Avance": las 46 calicatas planificadas y, para cada
  *      una, si ya está descrita, cuántos horizontes, muestras y mediciones de
  *      humedad tiene (fórmulas que se actualizan solas).
@@ -44,7 +44,7 @@ const SPREADSHEET_ID = '1k1chXxp4f7sYph6sOtWFeCA55BSxOzntSQcPvPu8rDU';
 const CARPETA_BD_ID = '';
 const CARPETA_FOTOS = 'Fotografías';
 
-const VERSION_SCRIPT = 'v2';
+const VERSION_SCRIPT = 'v3';
 const TIPO_PAQUETE = 'suelo_santiago_solar';
 
 // <COLUMNAS> (generado por tools/generar_columnas.mjs desde js/fichas.js: no editar a mano)
@@ -52,8 +52,8 @@ const TIPOS = {
   calicata: {
     hoja: "Calicatas",
     id: "record_id",
-    fotos: ["foto_entorno","foto_limitante","foto_perfil"],
-    texto: ["calicata","uh","fecha","evaluador","exposicion","forma_pendiente","pedregosidad_superficial","vegetacion","erosion","tipo_erosion","modo_formacion","fisiografia","fisiografia_otra","material_origen","material_origen_otro","infiltracion","infiltracion_clase","profundidad_efectiva_clase","limitante","limitante_otra","drenaje","huso","fecha_creacion","record_id"],
+    fotos: ["foto_entorno","foto_limitante"],
+    texto: ["calicata","uh","fecha","evaluador","exposicion","forma_pendiente","pedregosidad_superficial","vegetacion","erosion","tipo_erosion","modo_formacion","fisiografia","fisiografia_otra","material_origen","material_origen_otro","infiltracion","infiltracion_clase","profundidad_efectiva","limitante","limitante_otra","drenaje","huso","fecha_creacion","record_id"],
     columnas: [
       ["Código de calicata","calicata"],
       ["Unidad homogénea","uh"],
@@ -80,14 +80,35 @@ const TIPOS = {
       ["Tasa de infiltración (mm/h)","infiltracion_tasa"],
       ["Clasificación de la infiltración","infiltracion_clase"],
       ["Profundidad excavada (cm)","profundidad_excavada"],
-      ["Profundidad efectiva (cm)","profundidad_efectiva"],
-      ["Clase de profundidad efectiva","profundidad_efectiva_clase"],
+      ["Profundidad efectiva","profundidad_efectiva"],
       ["Limitante","limitante"],
       ["Limitante (especificar)","limitante_otra"],
       ["Fotografía de la limitante","foto_limitante"],
       ["Drenaje","drenaje"],
+      ["Huso UTM","huso"],
+      ["Latitud","latitud"],
+      ["Longitud","longitud"],
+      ["Precisión GPS (m)","precision_m"],
+      ["Registrado en la app","fecha_creacion"],
+      ["Sincronizado","_sincronizado"],
+      ["Versión app","_version_app"],
+      ["ID registro","record_id"],
+    ],
+  },
+  horizontes: {
+    hoja: "Registro horizontes",
+    id: "record_id",
+    fotos: ["foto_perfil"],
+    texto: ["calicata","uh","fecha","evaluador","huso","fecha_creacion","record_id"],
+    columnas: [
+      ["Código de calicata","calicata"],
+      ["Unidad homogénea","uh"],
+      ["Fecha de evaluación","fecha"],
+      ["Evaluador","evaluador"],
+      ["Coordenada Este","utm_este"],
+      ["Coordenada Norte","utm_norte"],
       ["Fotografía del perfil completo","foto_perfil"],
-      ["Número de horizontes","n_horizontes"],
+      ["Número de horizontes de la calicata","n_horizontes"],
       ["Huso UTM","huso"],
       ["Latitud","latitud"],
       ["Longitud","longitud"],
@@ -144,13 +165,14 @@ const TIPOS = {
   muestra: {
     hoja: "Muestras",
     id: "record_id",
-    fotos: ["foto_extraccion"],
-    texto: ["calicata","uh","tipo_muestra","codigo_muestra","fecha","hora","evaluador","limitante","limitante_otra","en_limite","horizonte","observaciones","huso","fecha_creacion","record_id"],
+    fotos: ["foto_ma","foto_mi"],
+    texto: ["calicata","uh","muestras","codigo_ma","codigo_mi","fecha","hora","evaluador","limitante","limitante_otra","en_limite","horizonte","observaciones","huso","fecha_creacion","record_id"],
     columnas: [
       ["Código de calicata","calicata"],
       ["Unidad homogénea","uh"],
-      ["Tipo de muestra","tipo_muestra"],
-      ["Código de muestra","codigo_muestra"],
+      ["Muestras tomadas","muestras"],
+      ["Código muestra análisis químico","codigo_ma"],
+      ["Código muestra inalterada (cilindro)","codigo_mi"],
       ["Fecha de extracción","fecha"],
       ["Hora de extracción","hora"],
       ["Responsable","evaluador"],
@@ -161,7 +183,8 @@ const TIPOS = {
       ["Limitante (describir)","limitante_otra"],
       ["¿La muestra está en el límite entre dos horizontes?","en_limite"],
       ["Horizonte de procedencia","horizonte"],
-      ["Fotografía del lugar de extracción","foto_extraccion"],
+      ["Fotografía muestra análisis químico","foto_ma"],
+      ["Fotografía muestra inalterada (cilindro)","foto_mi"],
       ["Observaciones generales","observaciones"],
       ["Huso UTM","huso"],
       ["Latitud","latitud"],
@@ -424,7 +447,14 @@ function _ss() {
   return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
 }
 
+// Las columnas se ubican POR SU TÍTULO en la fila 1 de la hoja, no por su
+// posición: si la ficha cambia (se quita un campo, se renombra otro), los datos
+// que ya están en la planilla no se corren. `_hoja()` arma este mapa.
+const _MAPAS = {};
+
 function _col(cfg, campo) {
+  const mapa = _MAPAS[cfg.hoja];
+  if (mapa) return mapa[campo] || 0;
   return cfg.columnas.findIndex(function (c) { return c[1] === campo; }) + 1;
 }
 
@@ -454,15 +484,27 @@ function _hoja(tipo) {
       .setFontWeight('bold').setWrap(true).setVerticalAlignment('middle');
     sh.setFrozenRows(1);
   } else {
-    // Hoja ya existente: si se agregó una columna nueva al final, se le pone su título.
-    const titulos = sh.getRange(1, 1, 1, cfg.columnas.length).getValues()[0];
-    cfg.columnas.forEach(function (c, i) {
-      if (!String(titulos[i] || '').trim()) {
-        sh.getRange(1, i + 1).setValue(c[0]).setFontWeight('bold').setWrap(true).setVerticalAlignment('middle');
+    // Hoja con datos: una columna que la ficha tiene y la hoja no (campo nuevo
+    // o renombrado) se agrega AL FINAL. Las columnas que la ficha ya no usa se
+    // dejan como están, con sus datos antiguos.
+    const titulos = _titulos(sh);
+    cfg.columnas.forEach(function (c) {
+      if (titulos.indexOf(c[0]) === -1) {
+        titulos.push(c[0]);
+        sh.getRange(1, titulos.length).setValue(c[0]).setFontWeight('bold').setWrap(true).setVerticalAlignment('middle');
       }
     });
   }
+  const titulos = _titulos(sh);
+  const mapa = {};
+  cfg.columnas.forEach(function (c) { mapa[c[1]] = titulos.indexOf(c[0]) + 1; });
+  _MAPAS[cfg.hoja] = mapa;
   return sh;
+}
+
+function _titulos(sh) {
+  const n = sh.getLastColumn();
+  return n ? sh.getRange(1, 1, 1, n).getValues()[0].map(function (t) { return String(t).trim(); }) : [];
 }
 
 // Fila del registro (upsert): si ya existe su ID, se sobrescribe; si no, se agrega al final.
@@ -483,7 +525,17 @@ function _escribirFila(sh, cfg, filaExistente, d, versionApp, urls) {
     const c = _col(cfg, campo);
     if (c) sh.getRange(fila, c).setNumberFormat('@');
   });
-  sh.getRange(fila, 1, 1, cfg.columnas.length).setValues([valores]);
+  // Se escribe por tramos de columnas seguidas, sin tocar las columnas que la
+  // ficha ya no usa (conservan sus datos y enlaces antiguos).
+  const porCol = cfg.columnas.map(function (c, i) { return [_col(cfg, c[1]), valores[i]]; })
+    .sort(function (a, b) { return a[0] - b[0]; });
+  let i = 0;
+  while (i < porCol.length) {
+    let j = i;
+    while (j + 1 < porCol.length && porCol[j + 1][0] === porCol[j][0] + 1) j++;
+    sh.getRange(fila, porCol[i][0], 1, j - i + 1).setValues([porCol.slice(i, j + 1).map(function (x) { return x[1]; })]);
+    i = j + 1;
+  }
   // El nombre de cada foto queda como enlace al archivo en Drive.
   Object.keys(urls).forEach(function (campo) {
     sh.getRange(fila, _col(cfg, campo)).setRichTextValue(
@@ -615,7 +667,7 @@ function _guardarFoto(carpeta, dataUrl, nombre, anterior) {
 // cambia AVANCE_VERSION o desde el menú «Estudio de suelo».
 
 const HOJA_AVANCE = 'Avance';
-const AVANCE_VERSION = '1';
+const AVANCE_VERSION = '2';
 const FILA_TABLA = 8;
 
 function _asegurarAvance(forzar) {
@@ -668,15 +720,15 @@ function _construirAvance(sh) {
   sh.getRange(FILA_TABLA + 1, 1, CALICATAS.length, 3).setValues(CALICATAS);
 
   const cal = { c: _rango('calicata', 'calicata'), h: _rango('horizonte', 'calicata'), m: _rango('muestra', 'calicata'),
-    mt: _rango('muestra', 'tipo_muestra'), u: _rango('humedad', 'calicata'), um: _rango('medicion_humedad', 'calicata') };
+    mt: _rango('muestra', 'muestras'), u: _rango('humedad', 'calicata'), um: _rango('medicion_humedad', 'calicata') };
   const formulas = CALICATAS.map(function (_, i) {
     const r = FILA_TABLA + 1 + i;
     const A = '$A' + r;
     return [
       '=COUNTIF(' + cal.c + ',' + A + ')',
       '=COUNTIF(' + cal.h + ',' + A + ')',
-      '=COUNTIFS(' + cal.m + ',' + A + ',' + cal.mt + ',"Análisis químico*")',
-      '=COUNTIFS(' + cal.m + ',' + A + ',' + cal.mt + ',"Inalterada*")',
+      '=COUNTIFS(' + cal.m + ',' + A + ',' + cal.mt + ',"*Análisis químico*")',
+      '=COUNTIFS(' + cal.m + ',' + A + ',' + cal.mt + ',"*Inalterada*")',
       '=COUNTIF(' + cal.u + ',' + A + ')',
       '=COUNTIF(' + cal.um + ',' + A + ')',
       '=IF(D' + r + '=0,"Pendiente",IF(AND(F' + r + '>0,G' + r + '>0,H' + r + '>0),"Completa","En curso"))',

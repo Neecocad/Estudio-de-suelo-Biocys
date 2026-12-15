@@ -41,17 +41,6 @@ export function calicata(codigo) {
 }
 
 // ---------- Clases automáticas (rangos de la ficha) ----------
-// «Muy profundo (D6)» no tiene umbral en la tabla SAG: no se asigna solo.
-export function claseProfundidadEfectiva(cm) {
-  cm = num(cm);
-  if (!Number.isFinite(cm)) return '';
-  if (cm < 20) return c('Muy delgado', 'D1');
-  if (cm < 40) return c('Delgado', 'D2');
-  if (cm < 70) return c('Ligeramente profundo', 'D3');
-  if (cm <= 90) return c('Moderadamente profundo', 'D4');
-  return c('Profundo', 'D5');
-}
-
 export function clasePedregosidadSub(p) {
   p = num(p);
   if (!Number.isFinite(p)) return '';
@@ -103,6 +92,10 @@ const L = {
     c('Otro', 'MO-OTR'), c('No determinado', 'MO-ND')],
   infiltracion: [c('Evaluada', 'IN-M'), c('No evaluada', 'IN-NE')],
   claseInfiltracion: ['Baja', 'Media', 'Rápida'],
+  // Profundidad efectiva: se elige el rango (tabla SAG) en vez de medir los cm.
+  profundidadEfectiva: ['Muy delgado (D1) · menor de 20 cm', 'Delgado (D2) · 20 a 40 cm',
+    'Ligeramente profundo (D3) · 40 a 70 cm', 'Moderadamente profundo (D4) · 70 a 90 cm',
+    'Profundo (D5) · mayor de 90 cm', 'Muy profundo (D6)'],
   limitante: ['Roca', 'Cementación', 'Compactación', 'Pedregosidad', 'Napa', 'Otra', 'Sin limitante'],
   drenaje: [c('Muy pobremente drenado', 'W1'), c('Pobremente drenado', 'W2'), c('Imperfecto', 'W3'), c('Moderado', 'W4'),
     c('Bien drenado', 'W5'), c('Excesivamente drenado', 'W6')],
@@ -145,16 +138,24 @@ const L = {
 
 const HORIZONTE_VALIDO = /^(O|A|E|B|C|R)/;
 
+const tiene = (v, codigo) => (v.muestras || []).some((m) => m.includes(codigo));
+const codigoMuestra = (v, tipo) => (v.calicata ? `${(calicata(v.calicata) || {}).uh}-${v.calicata}-${tipo}` : '');
+
 // Campos que se repiten en las cuatro fichas.
 const fecha = (n) => ({ f: 'fecha', n, t: 'fecha', recordar: true });
-const evaluador = (n = 'Evaluador') => ({ f: 'evaluador', n, t: 'texto', may: true, recordar: true,
-  ph: 'Nombre del profesional responsable' });
+// Equipo evaluador, en orden alfabético. Lista con búsqueda (como el
+// recolector en la colecta de semillas) + «Otro (especificar)» para alguien
+// que no esté: se escribe en mayúsculas y se guarda en la misma columna.
+export const EVALUADORES = ['Sabina Madariaga', 'Barbara Aros', 'Nicolás Calderón', 'Mauricio Lemus',
+  'Cristian Morales', 'Hector Díaz'].sort((a, b) => a.localeCompare(b, 'es'));
+const evaluador = (n = 'Evaluador') => ({ f: 'evaluador', n, t: 'combo', op: EVALUADORES, otro: true,
+  otroNombre: 'Nombre (si no está en la lista)', recordar: true });
 const gps = { f: 'punto', n: 'Coordenadas', t: 'gps' };
 const observaciones = (f = 'observaciones', n = 'Observaciones generales') => ({ f, n, t: 'area', opcional: true });
 const uhDeCalicata = { f: 'uh', n: 'Unidad homogénea', t: 'auto', calc: (v) => (calicata(v.calicata) || {}).uh || '' };
 const sectorDeCalicata = { f: 'sector', n: 'Sector', t: 'auto', calc: (v) => (calicata(v.calicata) || {}).sector || '' };
 
-// ======================= 1. CALICATA (+ horizontes) =======================
+// ======================= 1. CALICATA =======================
 const calicataFicha = {
   id: 'calicata',
   titulo: 'Descripción de calicata',
@@ -163,7 +164,7 @@ const calicataFicha = {
   hoja: 'Calicatas',
   // Texto de la tarjeta en la lista y de la etiqueta de las fotos.
   resumen: (r) => `Calicata ${r.calicata} · ${r.uh}`,
-  detalle: (r) => `${(r.horizontes || []).length} horizontes · ${r.profundidad_excavada} cm excavados`,
+  detalle: (r) => `${r.profundidad_excavada} cm excavados · ${(r.profundidad_efectiva || '').split(' ·')[0]}`,
   carpeta: (r) => `Calicata ${String(r.calicata).padStart(2, '0')}`,
   secciones: [
     {
@@ -214,11 +215,8 @@ const calicataFicha = {
       titulo: 'Perfil',
       campos: [
         { f: 'profundidad_excavada', n: 'Profundidad excavada', ...CM, ayuda: 'Profundidad total alcanzada, desde la superficie.' },
-        { f: 'profundidad_efectiva', n: 'Profundidad efectiva', ...CM, ayuda: 'Medida hasta la limitante permanente.',
-          valida: (v) => num(v.profundidad_efectiva) > num(v.profundidad_excavada)
-            ? 'La profundidad efectiva no puede ser mayor que la excavada' : '' },
-        { f: 'profundidad_efectiva_clase', n: 'Clase de profundidad efectiva', t: 'auto',
-          calc: (v) => claseProfundidadEfectiva(v.profundidad_efectiva) },
+        { f: 'profundidad_efectiva', n: 'Profundidad efectiva', t: 'una', op: L.profundidadEfectiva,
+          ayuda: 'Hasta la limitante permanente. Elige el rango.' },
         { f: 'limitante', n: 'Limitante', t: 'una', op: L.limitante, otro: 'limitante_otra',
           ayuda: 'Restricción al paso de raíces o agua.' },
         { f: 'limitante_otra', n: 'Limitante (especificar)', t: 'texto', si: (v) => v.limitante === 'Otra' },
@@ -228,12 +226,36 @@ const calicataFicha = {
         { f: 'drenaje', n: 'Drenaje', t: 'una', op: L.drenaje, ayuda: 'Se evalúa observando todo el perfil.' },
       ],
     },
+  ],
+};
+
+// ======================= 2. HORIZONTES =======================
+// Pestaña aparte, asociada a una calicata por su código. Varias personas pueden
+// registrar horizontes de la misma calicata (una el O y A1, otra el A2 y B):
+// cada registro trae los horizontes que esa persona describió, y en la planilla
+// se juntan por el código de calicata (hoja Horizontes, una fila por horizonte).
+const horizontesFicha = {
+  id: 'horizontes',
+  titulo: 'Descripción de horizontes',
+  corto: 'Horizontes',
+  icono: '🟫',
+  hoja: 'Registro horizontes',
+  resumen: (r) => `Horizontes · Calicata ${r.calicata} · ${r.uh}`,
+  detalle: (r) => `${(r.horizontes || []).map((h) => h.designacion).join(', ')} · de ${r.n_horizontes} en la calicata`,
+  carpeta: (r) => `Calicata ${String(r.calicata).padStart(2, '0')}`,
+  secciones: [
     {
-      titulo: 'Horizontes',
+      titulo: 'Identificación',
       campos: [
+        { f: 'calicata', n: 'Código de calicata', t: 'calicata', ayuda: 'Los horizontes quedan asociados a esta calicata.' },
+        uhDeCalicata,
+        fecha('Fecha de evaluación'),
+        evaluador(),
+        gps,
         { f: 'foto_perfil', n: 'Fotografía del perfil completo', t: 'foto', etiqueta: 'Perfil completo',
           ayuda: 'Imagen frontal con todos los horizontes, con escala y código.' },
-        { f: 'n_horizontes', n: 'Número de horizontes', t: 'auto', calc: (v) => (v.horizontes || []).length || '' },
+        { f: 'n_horizontes', n: 'Número de horizontes de la calicata', t: 'num', min: 1, max: 20, step: 1, entero: true,
+          ayuda: 'Total de capas diferenciadas en el perfil (aunque aquí registres solo algunas).' },
       ],
     },
   ],
@@ -248,7 +270,8 @@ const calicataFicha = {
     min: 1,
     resumen: (h) => `${h.designacion || '¿?'} · ${h.prof_inicio ?? '?'}–${h.prof_fin ?? '?'} cm`,
     // Al agregar uno nuevo, parte donde terminó el anterior.
-    nuevo: (anterior) => (anterior && anterior.prof_fin !== '' ? { prof_inicio: anterior.prof_fin } : { prof_inicio: 0 }),
+    // El primero queda vacío: puede ser el A2 si otra persona ya registró O y A1.
+    nuevo: (anterior) => (anterior && anterior.prof_fin !== '' ? { prof_inicio: anterior.prof_fin } : {}),
     etiqueta: (h) => `Horizonte ${h.designacion || '—'} · ${h.prof_inicio ?? '—'}–${h.prof_fin ?? '—'} cm`,
     campos: [
       { f: 'designacion', n: 'Designación', t: 'texto', may: true, ph: 'Ej.: O, A1, A2, Bt, BC, C, R',
@@ -289,15 +312,15 @@ const calicataFicha = {
   },
 };
 
-// ======================= 2. MUESTRAS DE SUELO =======================
+// ======================= 3. MUESTRAS DE SUELO =======================
 const muestraFicha = {
   id: 'muestra',
-  titulo: 'Toma de muestra de suelo',
-  corto: 'Muestra',
+  titulo: 'Toma de muestras de suelo',
+  corto: 'Muestras',
   icono: '🧪',
   hoja: 'Muestras',
-  resumen: (r) => `Muestra ${r.codigo_muestra}`,
-  detalle: (r) => `${r.tipo_muestra} · ${r.profundidad_real} cm · horizonte ${r.horizonte}`,
+  resumen: (r) => `Muestras · Calicata ${r.calicata} · ${r.uh}`,
+  detalle: (r) => `${[r.codigo_ma, r.codigo_mi].filter(Boolean).join(' y ')} · ${r.profundidad_real} cm · horizonte ${r.horizonte}`,
   carpeta: (r) => `Calicata ${String(r.calicata).padStart(2, '0')}`,
   secciones: [
     {
@@ -305,11 +328,14 @@ const muestraFicha = {
       campos: [
         { f: 'calicata', n: 'Código de calicata', t: 'calicata', ayuda: 'El mismo código del formulario de calicatas.' },
         uhDeCalicata,
-        { f: 'tipo_muestra', n: 'Tipo de muestra', t: 'una', op: L.tipoMuestra },
-        { f: 'codigo_muestra', n: 'Código de muestra', t: 'auto',
-          calc: (v) => (v.calicata && v.tipo_muestra
-            ? `${(calicata(v.calicata) || {}).uh}-${v.calicata}-${v.tipo_muestra.includes('(MI)') ? 'MI' : 'MA'}` : ''),
-          ayuda: 'UH-Calicata-Tipo: MA alterada (análisis químico), MI inalterada (cilindro).' },
+        // Las dos muestras se sacan en el mismo punto: un solo registro con la
+        // extracción en común, un código y una foto por cada muestra.
+        { f: 'muestras', n: 'Muestras tomadas', t: 'varias', op: L.tipoMuestra,
+          ayuda: 'Marca las dos si sacaste ambas en este punto.' },
+        { f: 'codigo_ma', n: 'Código muestra análisis químico', t: 'auto', si: (v) => tiene(v, '(MA)'),
+          calc: (v) => codigoMuestra(v, 'MA') },
+        { f: 'codigo_mi', n: 'Código muestra inalterada (cilindro)', t: 'auto', si: (v) => tiene(v, '(MI)'),
+          calc: (v) => codigoMuestra(v, 'MI'), ayuda: 'UH-Calicata-Tipo: MA alterada (análisis químico), MI inalterada (cilindro).' },
         fecha('Fecha de extracción'),
         { f: 'hora', n: 'Hora de extracción', t: 'hora' },
         evaluador('Responsable'),
@@ -317,7 +343,7 @@ const muestraFicha = {
       ],
     },
     {
-      titulo: 'Extracción',
+      titulo: 'Extracción (común para ambas muestras)',
       campos: [
         { f: 'profundidad_real', n: 'Profundidad real de extracción', ...CM,
           ayuda: 'Profundidad objetivo: 40 cm. Mide desde la superficie del suelo.',
@@ -335,15 +361,17 @@ const muestraFicha = {
     {
       titulo: 'Fotografía',
       campos: [
-        { f: 'foto_extraccion', n: 'Fotografía del lugar de extracción', t: 'foto', etiqueta: 'Lugar de extracción',
-          ayuda: 'Análisis químico: muestra embalada. Cilindro: identificación e integridad de la muestra.' },
+        { f: 'foto_ma', n: 'Fotografía muestra análisis químico', t: 'foto', etiqueta: 'Muestra análisis químico (MA)',
+          si: (v) => tiene(v, '(MA)'), ayuda: 'Lugar de extracción y muestra embalada.' },
+        { f: 'foto_mi', n: 'Fotografía muestra inalterada (cilindro)', t: 'foto', etiqueta: 'Muestra inalterada (MI)',
+          si: (v) => tiene(v, '(MI)'), ayuda: 'Extracción con el cilindro: identificación e integridad de la muestra.' },
         observaciones(),
       ],
     },
   ],
 };
 
-// ======================= 3. HUMEDAD (+ mediciones por profundidad) =======================
+// ======================= 4. HUMEDAD (+ mediciones por profundidad) =======================
 const humedadFicha = {
   id: 'humedad',
   titulo: 'Medición de humedad',
@@ -416,7 +444,7 @@ const humedadFicha = {
   finales: [observaciones()],
 };
 
-// ======================= 4. RAÍCES =======================
+// ======================= 5. RAÍCES =======================
 const raicesFicha = {
   id: 'raices',
   titulo: 'Evaluación de raíces',
@@ -488,7 +516,7 @@ const raicesFicha = {
   ],
 };
 
-export const FICHAS = [calicataFicha, muestraFicha, humedadFicha, raicesFicha];
+export const FICHAS = [calicataFicha, horizontesFicha, muestraFicha, humedadFicha, raicesFicha];
 export const FICHA = Object.fromEntries(FICHAS.map((f) => [f.id, f]));
 
 // Todos los campos de una ficha (secciones + finales), en orden.

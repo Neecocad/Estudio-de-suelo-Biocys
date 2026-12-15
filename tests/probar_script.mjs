@@ -147,18 +147,13 @@ const hoja = (n) => hojas.find((h) => h.nombre === n);
 const filas = (n, tipo) => { const h = hoja(n); const out = []; for (let r = 2; r <= h.getLastRow(); r++) out.push(h.fila(r, COLUMNAS[tipo])); return out; };
 const vivas = () => Object.values(archivos).filter((f) => !f.papelera);
 
-// ---------- Calicata con 3 horizontes ----------
+// ---------- Calicata (sin horizontes: van en su propia ficha) ----------
 const calicata = {
   ficha: 'calicata', record_id: 'rec-1', fecha_creacion: '2026-12-14T13:00:00Z', calicata: '12', uh: 'UH-07', fecha: '2026-12-14',
-  evaluador: 'ANA PÉREZ', utm_este: 336000, utm_norte: 6286000, huso: '19S', latitud: -33.5, longitud: -70.7, precision_m: 5,
+  evaluador: 'NICOLÁS CALDERÓN', utm_este: 336000, utm_norte: 6286000, huso: '19S', latitud: -33.5, longitud: -70.7, precision_m: 5,
   altitud: 520, tipo_erosion: ['Laminar', 'Regueros'], limitante: 'Roca',
   fotos: { foto_entorno: { ...img('entorno'), nombre: 'C12_20261214_Calicata_Entorno.jpg' },
-    foto_limitante: { ...img('limitante'), nombre: 'C12_20261214_Calicata_Limitante.jpg' },
-    foto_perfil: { ...img('perfil'), nombre: 'C12_20261214_Calicata_Perfil-completo.jpg' } },
-  horizontes: ['O', 'A1', 'B'].map((d, i) => ({
-    item_id: 'h' + i, orden: i + 1, designacion: d, prof_inicio: i * 10, prof_fin: i * 10 + 10, raices_diametro: ['Finas (1–2 mm)'],
-    fotos: { foto_detalle: { ...img('detalle ' + d), nombre: `C12_20261214_Calicata_H${i + 1}-${d}_Detalle.jpg` } },
-  })),
+    foto_limitante: { ...img('limitante'), nombre: 'C12_20261214_Calicata_Limitante.jpg' } },
 };
 enviar(calicata);
 enviar(calicata); // reenvío: no debe duplicar nada
@@ -168,29 +163,19 @@ assert.deepEqual(hoja('Calicatas').getRange(1, 1, 1, COLUMNAS.calicata.length + 
 assert.equal(cal.length, 1);
 assert.equal(cal[0].tipo_erosion, 'Laminar, Regueros');
 assert.equal(cal[0].foto_entorno, 'C12_20261214_Calicata_Entorno.jpg');
-assert.equal(filas('Horizontes', 'horizonte').length, 3);
-assert.equal(filas('Horizontes', 'horizonte')[1].designacion, 'A1');
-assert.equal(filas('Horizontes', 'horizonte')[1].calicata, '12');
-assert.equal(vivas().length, 6, 'deben quedar 6 fotos (3 de calicata + 3 de horizontes)');
 const carpetaCal = raiz.hijos[0].hijos.find((c) => c.nombre === 'Calicata 12');
 assert.ok(carpetaCal, 'carpeta Fotografías/Calicata 12');
 
-// ---------- Corrección: se quita el horizonte B, se renombra A1 → A, ya no hay limitante ----------
+// Corrección: ya no hay limitante → la foto va a la papelera.
 const corregida = structuredClone(calicata);
 corregida.limitante = 'Sin limitante';
 delete corregida.fotos.foto_limitante;
-corregida.horizontes = corregida.horizontes.slice(0, 2);
-corregida.horizontes[1].designacion = 'A';
-corregida.horizontes[1].fotos.foto_detalle = { ...img('detalle A (etiqueta nueva)'), nombre: 'C12_20261214_Calicata_H2-A_Detalle.jpg' };
 enviar(corregida);
 cal = filas('Calicatas', 'calicata');
 assert.equal(cal.length, 1);
 assert.equal(cal[0].limitante, 'Sin limitante');
 assert.equal(cal[0].foto_limitante, '', 'la columna de la foto de limitante queda vacía');
-const hz = filas('Horizontes', 'horizonte');
-assert.deepEqual(hz.map((h) => h.designacion), ['O', 'A']);
-assert.equal(vivas().length, 4, 'foto de limitante, de B y la vieja de A1 van a la papelera');
-assert.ok(vivas().some((f) => f.nombre === 'C12_20261214_Calicata_H2-A_Detalle.jpg'));
+assert.equal(vivas().length, 1);
 
 // Corrección que solo renombra (misma imagen): se reutiliza el archivo.
 const renombrada = structuredClone(corregida);
@@ -200,20 +185,70 @@ enviar(renombrada);
 assert.deepEqual(vivas().map((f) => f.id).sort(), antes, 'misma imagen: no se sube otra');
 assert.ok(vivas().some((f) => f.nombre === 'C12_20261215_Calicata_Entorno.jpg'));
 
-// ---------- Muestra, humedad y raíces ----------
-enviar({ ficha: 'muestra', record_id: 'rec-2', calicata: '12', uh: 'UH-07', fecha: '2026-12-14', hora: '10:30', codigo_muestra: 'UH-07-12-MA',
-  tipo_muestra: 'Análisis químico (MA)', profundidad_real: 40,
-  fotos: { foto_extraccion: { ...img('muestra'), nombre: 'm.jpg' } } });
+// ---------- Horizontes: dos personas registran horizontes de la misma calicata ----------
+const hzReg = (id, quien, lista) => ({
+  ficha: 'horizontes', record_id: id, calicata: '12', uh: 'UH-07', fecha: '2026-12-14', evaluador: quien,
+  utm_este: 336000, utm_norte: 6286000, n_horizontes: 4,
+  fotos: { foto_perfil: { ...img('perfil ' + id), nombre: `C12_20261214_Horizontes-${id}_Perfil.jpg` } },
+  horizontes: lista.map((d, i) => ({
+    item_id: id + '-h' + i, orden: i + 1, designacion: d, prof_inicio: i * 10, prof_fin: i * 10 + 10, raices_diametro: ['Finas (1–2 mm)'],
+    fotos: { foto_detalle: { ...img('detalle ' + id + d), nombre: `C12_20261214_Horizontes_${d}_Detalle.jpg` } },
+  })),
+});
+const hz1 = hzReg('rh-1', 'NICOLÁS CALDERÓN', ['O', 'A1']);
+enviar(hz1);
+enviar(hzReg('rh-2', 'SABINA MADARIAGA', ['A2', 'B']));
+assert.equal(filas('Registro horizontes', 'horizontes').length, 2);
+assert.equal(filas('Registro horizontes', 'horizontes')[1].evaluador, 'SABINA MADARIAGA');
+let hz = filas('Horizontes', 'horizonte');
+assert.deepEqual(hz.map((h) => h.designacion), ['O', 'A1', 'A2', 'B']);
+assert.ok(hz.every((h) => h.calicata === '12'), 'todos los horizontes quedan asociados a la calicata 12');
+assert.equal(vivas().length, 1 + 2 + 4, 'entorno + 2 perfiles + 4 detalles');
+
+// Corrección del primer registro: se quita A1 → su fila se borra y su foto va a la papelera.
+const hz1b = structuredClone(hz1);
+hz1b.horizontes = hz1b.horizontes.slice(0, 1);
+enviar(hz1b);
+hz = filas('Horizontes', 'horizonte');
+assert.deepEqual(hz.map((h) => h.designacion), ['O', 'A2', 'B'], 'solo se borra A1, los de la otra persona quedan');
+assert.equal(vivas().length, 6);
+
+// ---------- Muestras (MA y MI en un registro, extracción común) ----------
+enviar({ ficha: 'muestra', record_id: 'rec-2', calicata: '12', uh: 'UH-07', fecha: '2026-12-14', hora: '10:30',
+  muestras: ['Análisis químico (MA)', 'Inalterada / densidad con cilindro (MI)'], codigo_ma: 'UH-07-12-MA', codigo_mi: 'UH-07-12-MI',
+  profundidad_real: 40,
+  fotos: { foto_ma: { ...img('ma'), nombre: 'ma.jpg' }, foto_mi: { ...img('mi'), nombre: 'mi.jpg' } } });
+const mu = filas('Muestras', 'muestra');
+assert.equal(mu.length, 1);
+assert.match(mu[0].muestras, /Análisis químico \(MA\), Inalterada/);
+assert.equal(mu[0].codigo_mi, 'UH-07-12-MI');
+assert.equal(mu[0].foto_mi, 'mi.jpg');
+
+// ---------- Humedad y raíces ----------
 enviar({ ficha: 'humedad', record_id: 'rec-3', calicata: '12', uh: 'UH-07', sector: 'Q', fecha: '2026-12-20', fecha_calicata: '2026-12-14',
   dias_desde_calicata: 6, fotos: {},
   mediciones: [{ item_id: 'm1', orden: 1, profundidad: 20, realizada: 'Sí (MR-S)', rep1: 10, rep2: 12, promedio: 11, motivo: [],
     fotos: { foto_medicion: { ...img('hum'), nombre: 'h.jpg' } } }] });
 enviar({ ficha: 'raices', record_id: 'rec-4', codigo_individuo: 'IND-5', codigo_evaluacion: 'RZ-20261214-IND-5', uh: 'UH-07', fecha: '2026-12-14',
   fotos: { foto_individuo: { ...img('ind'), nombre: 'i.jpg' }, foto_raices: { ...img('rai'), nombre: 'r.jpg' } } });
-assert.equal(filas('Muestras', 'muestra').length, 1);
 assert.equal(filas('Mediciones humedad', 'medicion_humedad')[0].promedio, 11);
 assert.equal(filas('Raíces', 'raices')[0].codigo_individuo, 'IND-5');
 assert.ok(raiz.hijos[0].hijos.find((c) => c.nombre === 'Raíces').hijos[0].nombre === '20261214_UH-07');
+
+// ---------- Hoja con datos y títulos viejos: no se mueve nada, lo nuevo va al final ----------
+{
+  const h = hoja('Raíces');
+  const n = h.getLastColumn();
+  // Simula una columna obsoleta en medio: se renombra el título de la 3.ª columna.
+  const viejo = h.celda(1, 3).v;
+  h.celda(1, 3).v = 'Campo eliminado';
+  h.celda(2, 3).v = 'dato antiguo';
+  enviar({ ficha: 'raices', record_id: 'rec-4', codigo_individuo: 'IND-5', codigo_evaluacion: 'RZ-20261214-IND-5', uh: 'UH-07', fecha: '2026-12-15',
+    fotos: { foto_individuo: { ...img('ind'), nombre: 'i.jpg' }, foto_raices: { ...img('rai'), nombre: 'r.jpg' } } });
+  assert.equal(h.celda(2, 3).v, 'dato antiguo', 'la columna obsoleta conserva su dato');
+  assert.equal(h.celda(1, n + 1).v, viejo, 'el título que faltaba se agrega al final');
+  assert.equal(h.getLastRow(), 2, 'sigue siendo una sola fila (upsert)');
+}
 
 // ---------- Avance ----------
 const av = hoja('Avance');
@@ -223,7 +258,7 @@ assert.equal(av.celda(9, 1).v, '1');
 assert.equal(av.celda(9, 1).fmt, '@');
 const f12 = av.celda(8 + 12, 4).f;
 assert.equal(f12, "=COUNTIF('Calicatas'!A2:A,$A20)");
-assert.match(av.celda(8 + 12, 6).f, /COUNTIFS\('Muestras'!A2:A,\$A20,'Muestras'!C2:C,"Análisis químico\*"\)/);
+assert.match(av.celda(8 + 12, 6).f, /COUNTIFS\('Muestras'!A2:A,\$A20,'Muestras'!C2:C,"\*Análisis químico\*"\)/);
 
 // ---------- Errores claros ----------
 const malo = contexto.doPost({ parameter: { data: JSON.stringify({ tipo: 'otro' }) } });

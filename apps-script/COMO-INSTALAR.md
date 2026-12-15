@@ -12,7 +12,7 @@ envía cada registro a esa dirección y el script lo escribe en la planilla y
 guarda las fotos en Drive.
 
 ```
-Celular ──▶ https://script.google.com/…/exec ──▶ Planilla: Avance · Calicatas · Horizontes · Muestras
+Celular ──▶ https://script.google.com/…/exec ──▶ Planilla: Avance · Calicatas · Registro horizontes · Horizontes · Muestras
                                               │            Humedad · Mediciones humedad · Raíces
                                               └─▶ Drive (carpeta de la planilla) / Fotografías /
                                                      Calicata 01 … Calicata 46 /   (calicata, horizontes, muestras, humedad)
@@ -46,7 +46,7 @@ Arriba del editor, en la lista de funciones elige **instalar** y presiona
 **Ejecutar**. La primera vez pide permisos: **Revisar permisos → tu cuenta**.
 Si aparece "Google no verificó esta app": **Configuración avanzada → Ir a … (no
 seguro) → Permitir** (es normal en un script propio). Vuelve a la planilla: deben
-aparecer las hojas **Avance**, Calicatas, Horizontes, Muestras, Humedad,
+aparecer las hojas **Avance**, Calicatas, Registro horizontes, Horizontes, Muestras, Humedad,
 Mediciones humedad y Raíces. En Avance, las 46 calicatas con estado *Pendiente*.
 
 ### 4. Publicar (solo la primera vez)
@@ -75,10 +75,12 @@ Mediciones humedad y Raíces. En Avance, las 46 calicatas con estado *Pendiente*
 
 ## Comprobar que todo funciona
 
-1. En un celular, guarda una calicata de prueba con dos horizontes y sincroniza.
-2. En la planilla: una fila en **Calicatas** y dos en **Horizontes**; las celdas
+1. En un celular, guarda una calicata de prueba y, en la pestaña Horizontes,
+   un registro de esa calicata con dos horizontes. Sincroniza.
+2. En la planilla: una fila en **Calicatas**, una en **Registro horizontes** y
+   dos en **Horizontes**; las celdas
    de fotografía son enlaces. En **Avance** esa calicata pasa a *En curso*.
 3. En Drive: **Fotografías → Calicata NN** con las fotos etiquetadas.
-4. En la app, corrige la calicata (✏️), quita un horizonte y sincroniza: la
+4. En la app, corrige el registro de horizontes (✏️), quita un horizonte y sincroniza: la
    fila de ese horizonte desaparece y su foto va a la papelera; nada se duplica.
 5. Borra después las filas y fotos de prueba.
