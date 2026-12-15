@@ -36,7 +36,9 @@ se toma únicamente el listado de calicatas → UH → sector y la lista de UH.
   al Apps Script.
 - **Todos los campos son obligatorios salvo observaciones** (y repeticiones 2 y
   3 de humedad). Los condicionales (`si:`) solo se exigen si se muestran.
-- Clases automáticas según los rangos de la ficha: pendiente (A–I), profundidad
+- La pendiente (% y clase A–I) se quitó de la ficha de calicata a pedido del
+  equipo (sin clinómetro es difícil de medir). Exposición y forma de pendiente siguen.
+- Clases automáticas según los rangos de la ficha: profundidad
   efectiva (D1–D5; D6 nunca automático), pedregosidad subsuperficial (DP1–DP5),
   categoría de altura (CA-1–3), promedio de humedad, días desde la calicata.
 - UH y sector salen de la calicata elegida (solo lectura). En raíces se eligen.

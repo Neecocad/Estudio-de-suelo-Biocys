@@ -41,16 +41,6 @@ export function calicata(codigo) {
 }
 
 // ---------- Clases automáticas (rangos de la ficha) ----------
-export function clasePendiente(p) {
-  p = num(p);
-  if (!Number.isFinite(p)) return '';
-  const tabla = [[1, 'Plano', 'A'], [3, 'Ligeramente inclinado', 'B'], [5, 'Suavemente inclinado', 'C'],
-    [8, 'Moderadamente inclinado', 'D'], [15, 'Fuertemente inclinado', 'E'], [30, 'Ligeramente escarpado', 'F'],
-    [45, 'Moderadamente escarpado', 'G'], [60, 'Escarpado', 'H']];
-  const fila = tabla.find(([lim]) => p < lim);
-  return fila ? c(fila[1], fila[2]) : c('Muy escarpado', 'I');
-}
-
 // «Muy profundo (D6)» no tiene umbral en la tabla SAG: no se asigna solo.
 export function claseProfundidadEfectiva(cm) {
   cm = num(cm);
@@ -193,8 +183,8 @@ const calicataFicha = {
     {
       titulo: 'Entorno',
       campos: [
-        { f: 'pendiente_pct', n: 'Pendiente', ...PORCENTAJE, max: 300, ayuda: 'Mide la inclinación con clinómetro.' },
-        { f: 'pendiente_clase', n: 'Clase de pendiente', t: 'auto', calc: (v) => clasePendiente(v.pendiente_pct) },
+        // La pendiente (%) y su clase A–I se quitaron a pedido del equipo: sin
+        // clinómetro es difícil de medir en terreno.
         { f: 'exposicion', n: 'Exposición', t: 'una', op: L.exposicion, ayuda: 'Rumbo hacia la máxima pendiente.' },
         { f: 'forma_pendiente', n: 'Forma de pendiente', t: 'una', op: L.formaPendiente },
         { f: 'pedregosidad_superficial', n: 'Pedregosidad superficial', t: 'una', op: L.pedregosidadSup,

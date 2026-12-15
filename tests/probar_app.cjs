@@ -63,8 +63,7 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.equal(await p.inputValue(`${campo('calicata', 'evaluador')} input`), 'ANA PÉREZ');
   await foto(campo('calicata', 'foto_entorno')); // toma el punto solo
   assert.ok(await p.inputValue(`${campo('calicata', 'punto')} [data-gps="este"]`));
-  await p.fill(`${campo('calicata', 'pendiente_pct')} input`, '12');
-  assert.equal(await p.inputValue(`${campo('calicata', 'pendiente_clase')} input`), 'Fuertemente inclinado (E)');
+  assert.equal(await p.locator(campo('calicata', 'pendiente_pct')).count(), 0, 'sin campo pendiente');
   await p.click(`${campo('calicata', 'erosion')} .chip[data-valor="Ligera (E2)"]`);
   assert.ok(await p.isVisible(campo('calicata', 'tipo_erosion')), 'tipo de erosión aparece con erosión ≠ E1');
   await p.click(`${campo('calicata', 'limitante')} .chip[data-valor="Roca"]`);

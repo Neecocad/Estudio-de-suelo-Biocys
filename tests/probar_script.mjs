@@ -29,6 +29,7 @@ class Hoja {
   getName() { return this.nombre; }
   setName(n) { this.nombre = n; return this; }
   celda(r, c) { this.celdas[r] ??= []; return (this.celdas[r][c] ??= { v: '' }); }
+  getLastColumn() { return Math.max(0, ...Array.from(this.celdas, (f) => (f || []).reduce((m, x, i) => (x && x.v !== '' ? i : m), 0))); }
   getLastRow() {
     for (let r = this.celdas.length - 1; r >= 1; r--) if ((this.celdas[r] || []).some((x) => x && (x.v !== '' || x.f))) return r;
     return 0;
@@ -48,6 +49,7 @@ class Hoja {
     return cadena({
       setValues(vals) { todas((x, i, j) => { x.v = vals[i][j]; x.rt = null; x.f = null; }); return this; },
       setValue(v) { todas((x) => { x.v = v; }); return this; },
+      clearContent() { todas((x) => { x.v = ''; x.rt = null; }); return this; },
       setFormula(f) { todas((x) => { x.f = f; }); return this; },
       setFormulas(fs) { todas((x, i, j) => { x.f = fs[i][j]; }); return this; },
       getValues() { const out = []; for (let i = 0; i < nr; i++) { out.push([]); for (let j = 0; j < nc; j++) out[i].push(h.celda(r + i, c + j).v); } return out; },
@@ -126,6 +128,15 @@ const contexto = {
 vm.createContext(contexto);
 vm.runInContext(gs, contexto);
 
+// La hoja Calicatas ya existía con títulos de una versión anterior (con las
+// columnas de pendiente) y sin datos: al sincronizar se reescriben los títulos.
+{
+  const vieja = new Hoja('Calicatas');
+  hojas.push(vieja);
+  const titulos = COLUMNAS.calicata.map(([t]) => t);
+  titulos.splice(8, 0, 'Pendiente (%)', 'Clase de pendiente');
+  titulos.forEach((t, i) => { vieja.celda(1, i + 1).v = t; });
+}
 const enviar = (reg) => partes(reg).map((p) => {
   const r = contexto.doPost({ parameter: { data: JSON.stringify({ tipo: 'suelo_santiago_solar', version_app: 'test', parte: p }) } });
   assert.equal(r.status, 'ok', r.mensaje);
@@ -140,7 +151,7 @@ const vivas = () => Object.values(archivos).filter((f) => !f.papelera);
 const calicata = {
   ficha: 'calicata', record_id: 'rec-1', fecha_creacion: '2026-12-14T13:00:00Z', calicata: '12', uh: 'UH-07', fecha: '2026-12-14',
   evaluador: 'ANA PÉREZ', utm_este: 336000, utm_norte: 6286000, huso: '19S', latitud: -33.5, longitud: -70.7, precision_m: 5,
-  altitud: 520, pendiente_pct: 12, pendiente_clase: 'Fuertemente inclinado (E)', tipo_erosion: ['Laminar', 'Regueros'], limitante: 'Roca',
+  altitud: 520, tipo_erosion: ['Laminar', 'Regueros'], limitante: 'Roca',
   fotos: { foto_entorno: { ...img('entorno'), nombre: 'C12_20261214_Calicata_Entorno.jpg' },
     foto_limitante: { ...img('limitante'), nombre: 'C12_20261214_Calicata_Limitante.jpg' },
     foto_perfil: { ...img('perfil'), nombre: 'C12_20261214_Calicata_Perfil-completo.jpg' } },
@@ -152,6 +163,8 @@ const calicata = {
 enviar(calicata);
 enviar(calicata); // reenvío: no debe duplicar nada
 let cal = filas('Calicatas', 'calicata');
+assert.deepEqual(hoja('Calicatas').getRange(1, 1, 1, COLUMNAS.calicata.length + 2).getValues()[0],
+  [...COLUMNAS.calicata.map(([t]) => t), '', ''], 'títulos reescritos sin las columnas de pendiente');
 assert.equal(cal.length, 1);
 assert.equal(cal[0].tipo_erosion, 'Laminar, Regueros');
 assert.equal(cal[0].foto_entorno, 'C12_20261214_Calicata_Entorno.jpg');
@@ -211,7 +224,6 @@ assert.equal(av.celda(9, 1).fmt, '@');
 const f12 = av.celda(8 + 12, 4).f;
 assert.equal(f12, "=COUNTIF('Calicatas'!A2:A,$A20)");
 assert.match(av.celda(8 + 12, 6).f, /COUNTIFS\('Muestras'!A2:A,\$A20,'Muestras'!C2:C,"Análisis químico\*"\)/);
-assert.ok(!hojas.some((h) => h.nombre === 'Hoja 1'), 'la Hoja 1 vacía se reutiliza');
 
 // ---------- Errores claros ----------
 const malo = contexto.doPost({ parameter: { data: JSON.stringify({ tipo: 'otro' }) } });

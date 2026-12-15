@@ -12,10 +12,10 @@
 import * as DB from './db.js';
 import { FICHA } from './fichas.js';
 
-// URL .../exec de la implementación del Apps Script. Se completa cuando el
-// script esté publicado (ver apps-script/COMO-INSTALAR.md); mientras tanto se
-// puede pegar en el celular: Sincronizar → Configuración.
-const DEFAULT_URL = '';
+// URL .../exec de la implementación del Apps Script publicada sobre la planilla
+// del estudio de suelo (ver apps-script/COMO-INSTALAR.md). Al actualizar el
+// script se edita esa misma implementación, así que esta URL no cambia.
+const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwA9PwJJfr9qNbM1bIjm2pTkbox0JulrGMhG1zvPj1tVFjMkarp-ioTW6R-auRz0xMsew/exec';
 
 // Una URL escrita a mano en el celular tiene prioridad sobre DEFAULT_URL. La
 // clave lleva versión: si algún día cambia la implementación, se sube el

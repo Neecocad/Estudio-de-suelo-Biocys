@@ -46,7 +46,7 @@ Las mediciones de humedad funcionan igual (hoja *Mediciones humedad*).
 ### Lo que se completa solo
 
 - **UH** (y **sector** en humedad) al elegir la calicata, según el listado del Excel.
-- **Clase de pendiente** (A–I) desde el % medido; **clase de profundidad
+- **Clase de profundidad
   efectiva** (D1–D5) desde los cm; **clase de pedregosidad subsuperficial**
   (DP1–DP5) desde el %; **categoría de altura** (CA-1–3) desde la altura.
   *Muy profundo (D6)* no tiene umbral en la tabla SAG, así que nunca se asigna solo.
@@ -171,7 +171,7 @@ docs/PATRONES.md         · guía de patrones heredada de colectasemillas
 1. **Sin señal:** con la app abierta una vez, modo avión, guardar una calicata
    con dos horizontes y fotos.
 2. **Obligatorios:** Guardar con la ficha vacía → lista lo que falta, no guarda.
-3. **Automáticos:** calicata 12 → UH-07; pendiente 12 % → *Fuertemente inclinado (E)*.
+3. **Automáticos:** calicata 12 → UH-07; profundidad efectiva 60 cm → *Ligeramente profundo (D3)*.
 4. **Horizontes:** agregar O (0–5) y A1: A1 debe partir en 5.
 5. **Corrección:** ✏️ en la calicata → punto y fotos con 🔒; quitar un horizonte y guardar.
 

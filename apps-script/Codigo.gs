@@ -44,7 +44,7 @@ const SPREADSHEET_ID = '1k1chXxp4f7sYph6sOtWFeCA55BSxOzntSQcPvPu8rDU';
 const CARPETA_BD_ID = '';
 const CARPETA_FOTOS = 'Fotografías';
 
-const VERSION_SCRIPT = 'v1';
+const VERSION_SCRIPT = 'v2';
 const TIPO_PAQUETE = 'suelo_santiago_solar';
 
 // <COLUMNAS> (generado por tools/generar_columnas.mjs desde js/fichas.js: no editar a mano)
@@ -53,7 +53,7 @@ const TIPOS = {
     hoja: "Calicatas",
     id: "record_id",
     fotos: ["foto_entorno","foto_limitante","foto_perfil"],
-    texto: ["calicata","uh","fecha","evaluador","pendiente_clase","exposicion","forma_pendiente","pedregosidad_superficial","vegetacion","erosion","tipo_erosion","modo_formacion","fisiografia","fisiografia_otra","material_origen","material_origen_otro","infiltracion","infiltracion_clase","profundidad_efectiva_clase","limitante","limitante_otra","drenaje","huso","fecha_creacion","record_id"],
+    texto: ["calicata","uh","fecha","evaluador","exposicion","forma_pendiente","pedregosidad_superficial","vegetacion","erosion","tipo_erosion","modo_formacion","fisiografia","fisiografia_otra","material_origen","material_origen_otro","infiltracion","infiltracion_clase","profundidad_efectiva_clase","limitante","limitante_otra","drenaje","huso","fecha_creacion","record_id"],
     columnas: [
       ["Código de calicata","calicata"],
       ["Unidad homogénea","uh"],
@@ -63,8 +63,6 @@ const TIPOS = {
       ["Coordenada Norte","utm_norte"],
       ["Altitud (m s.n.m.)","altitud"],
       ["Fotografía del entorno","foto_entorno"],
-      ["Pendiente (%)","pendiente_pct"],
-      ["Clase de pendiente","pendiente_clase"],
       ["Exposición","exposicion"],
       ["Forma de pendiente","forma_pendiente"],
       ["Pedregosidad superficial","pedregosidad_superficial"],
@@ -445,7 +443,12 @@ function _hoja(tipo) {
     const unica = ss.getSheets().length === 1 ? ss.getSheets()[0] : null;
     sh = unica && unica.getLastRow() === 0 ? unica.setName(cfg.hoja) : ss.insertSheet(cfg.hoja);
   }
-  if (sh.getLastRow() === 0) {
+  // Sin datos todavía (vacía o solo con títulos): se escriben los títulos
+  // completos, por si la ficha cambió de columnas (p. ej. al quitar la pendiente).
+  if (sh.getLastRow() <= 1) {
+    if (sh.getLastColumn() > cfg.columnas.length) {
+      sh.getRange(1, cfg.columnas.length + 1, 1, sh.getLastColumn() - cfg.columnas.length).clearContent();
+    }
     sh.getRange(1, 1, 1, cfg.columnas.length)
       .setValues([cfg.columnas.map(function (c) { return c[0]; })])
       .setFontWeight('bold').setWrap(true).setVerticalAlignment('middle');
