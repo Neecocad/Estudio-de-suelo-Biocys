@@ -37,8 +37,9 @@
  *    Versión: Nueva versión → Implementar. Así la URL no cambia.
  */
 
+// Planilla del estudio de suelo (lo que va entre /d/ y /edit en su URL).
 // Vacío = la planilla en la que está pegado este script.
-const SPREADSHEET_ID = '';
+const SPREADSHEET_ID = '1k1chXxp4f7sYph6sOtWFeCA55BSxOzntSQcPvPu8rDU';
 // Vacío = la carpeta donde está la planilla. Dentro se crea «Fotografías».
 const CARPETA_BD_ID = '';
 const CARPETA_FOTOS = 'Fotografías';

@@ -25,9 +25,9 @@ const URL_KEY = 'suelo-santiago-solar:sync-url-v1';
 // Tiempo máximo de espera por parte (con mala señal es mejor cortar y seguir).
 const TIEMPO_MAX_MS = 120000;
 
-// Planilla de destino (lo que va entre /d/ y /edit en su URL), para el botón
+// Planilla «estudio de suelo» (lo que va entre /d/ y /edit en su URL), para el botón
 // de descarga. Vacío = se oculta el botón hasta configurarla.
-export const PLANILLA_ID = '';
+export const PLANILLA_ID = '1k1chXxp4f7sYph6sOtWFeCA55BSxOzntSQcPvPu8rDU';
 export const URL_DESCARGA_PLANILLA = PLANILLA_ID ? `https://docs.google.com/spreadsheets/d/${PLANILLA_ID}/export?format=xlsx` : '';
 
 export function getUrl() {
