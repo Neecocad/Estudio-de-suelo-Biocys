@@ -1,44 +1,41 @@
 #!/usr/bin/env python3
-"""Dibuja los íconos de la app (perfil de suelo con un brote). Uso: python3 tools/generar_iconos.py"""
+"""Genera los íconos de la app a partir del logo de Biocys (datos/logo-biocys.jpg).
+
+Uso: python3 tools/generar_iconos.py  (necesita Pillow)
+Para cambiar el logo: reemplazar datos/logo-biocys.jpg y volver a correr esto.
+"""
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops
 
 RAIZ = Path(__file__).resolve().parent.parent
-CAPAS = [(0.30, '#3b2a1c'), (0.52, '#6b4527'), (0.74, '#a8743f'), (1.00, '#c9b49a')]
+LOGO = RAIZ / 'datos' / 'logo-biocys.jpg'
 
 
-def icono(lado, margen):
-    """margen: fracción libre alrededor (los íconos «maskable» necesitan más)."""
-    img = Image.new('RGBA', (lado, lado), '#f6efe6')
-    d = ImageDraw.Draw(img)
-    x0 = y0 = int(lado * margen)
-    x1 = y1 = lado - x0
-    alto = y1 - y0
-    cielo = y0 + int(alto * 0.34)
-    # Capas del suelo (horizontes)
-    arriba = cielo
-    for hasta, color in CAPAS:
-        abajo = cielo + int((y1 - cielo) * hasta)
-        d.rectangle([x0, arriba, x1, abajo], fill=color)
-        arriba = abajo
-    # Brote
-    cx = lado // 2
-    tallo = max(2, lado // 40)
-    d.rectangle([cx - tallo // 2, cielo - int(alto * 0.20), cx + tallo // 2, cielo], fill='#4d7a2a')
-    h = int(alto * 0.12)
-    d.ellipse([cx - int(h * 1.6), cielo - int(alto * 0.22), cx, cielo - int(alto * 0.22) + h], fill='#6fa33a')
-    d.ellipse([cx, cielo - int(alto * 0.28), cx + int(h * 1.6), cielo - int(alto * 0.28) + h], fill='#6fa33a')
-    # Raíz
-    d.line([cx, cielo, cx, cielo + int(alto * 0.25)], fill='#e9dcc8', width=tallo)
+def recortar(img):
+    """Quita el margen blanco que rodea al dibujo."""
+    fondo = Image.new('RGB', img.size, (255, 255, 255))
+    dif = ImageChops.difference(img, fondo).convert('L').point(lambda v: 255 if v > 40 else 0)
+    return img.crop(dif.getbbox())
+
+
+def icono(logo, lado, margen):
+    """margen: fracción libre a cada lado (los íconos «maskable» necesitan más,
+    porque Android los recorta en círculo o en gota)."""
+    img = Image.new('RGB', (lado, lado), (255, 255, 255))
+    util = int(lado * (1 - 2 * margen))
+    copia = logo.copy()
+    copia.thumbnail((util, util), Image.LANCZOS)
+    img.paste(copia, ((lado - copia.width) // 2, (lado - copia.height) // 2))
     return img
 
 
 def main():
+    logo = recortar(Image.open(LOGO).convert('RGB'))
     out = RAIZ / 'icons'
     out.mkdir(exist_ok=True)
-    icono(192, 0.0).save(out / 'icon-192.png')
-    icono(512, 0.0).save(out / 'icon-512.png')
-    icono(512, 0.12).save(out / 'icon-maskable-512.png')
+    icono(logo, 192, 0.05).save(out / 'icon-192.png', optimize=True)
+    icono(logo, 512, 0.06).save(out / 'icon-512.png', optimize=True)
+    icono(logo, 512, 0.17).save(out / 'icon-maskable-512.png', optimize=True)
     print('Íconos generados en icons/')
 
 

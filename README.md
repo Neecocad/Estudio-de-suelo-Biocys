@@ -156,7 +156,7 @@ js/combobox.js, utm.js, xlsx-mini.js · copiados tal cual de colectasemillas
 apps-script/Codigo.gs    · script de Google (se pega en la planilla)
 tools/generar_catalogos.py · regenera las calicatas desde datos/
 tools/generar_columnas.mjs · copia las columnas de js/fichas.js al script
-tools/generar_iconos.py  · dibuja los íconos
+tools/generar_iconos.py  · íconos de la app a partir de datos/logo-biocys.jpg
 tests/                   · pruebas del script (Node) y de la app (Chromium)
 docs/PATRONES.md         · guía de patrones heredada de colectasemillas
 ```

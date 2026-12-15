@@ -34,7 +34,7 @@ body {
 .header-title { display: flex; align-items: center; gap: 12px; }
 .app-header h1 { font-size: 1.1rem; margin: 0; }
 .subtitulo { margin: 2px 0 0; font-size: .8rem; opacity: .85; }
-.logo { height: 44px; width: 44px; border-radius: 10px; display: block; }
+.logo { height: 44px; width: 44px; border-radius: 10px; display: block; background: #fff; }
 .net-status { color: #f87171; font-size: 1.3rem; }
 .net-status.online { color: #bef264; }
 
