@@ -75,3 +75,8 @@ se toma únicamente el listado de calicatas → UH → sector y la lista de UH.
   (nunca una implementación nueva: cambia la URL). Recordarlo siempre.
 - Las fórmulas de la hoja Avance (COUNTIF/COUNTIFS, en inglés y con comas) solo
   se comprueban en Google: pedir una prueba real.
+- **Publicar:** la app se publica desde `main` (GitHub Pages). El responsable
+  dio permiso (15-12-2026) para que Claude una los cambios a `main` sin PR,
+  **después de que pasen las dos pruebas**: trabajar en la rama `claude/…`,
+  empujarla y luego `git push origin HEAD:main`. Avisar siempre que la app
+  quedó publicada y qué versión debe aparecer.
