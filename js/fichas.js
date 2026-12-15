@@ -79,7 +79,7 @@ const L = {
   pedregosidadSup: [c('Sin pedregosidad', 'P1'), c('Ligera', 'P2'), c('Moderada', 'P3'), c('Abundante', 'P4'), c('Muy abundante', 'P5')],
   vegetacion: ['Arbórea', 'Arbustiva', 'Herbácea', 'Mixta', 'Ausente'],
   erosion: [c('No aparente', 'E1'), c('Ligera', 'E2'), c('Moderada', 'E3'), c('Severa', 'E4'), c('Muy severa', 'E5')],
-  tipoErosion: ['Laminar', 'Canalículos', 'Regueros', 'Cárcavas', 'Movimientos en masa'],
+  tipoErosion: ['Laminar', 'Canalículos', 'Regueros', 'Cárcavas', 'Movimientos en masa', 'Sin erosión'],
   modoFormacion: [c('In situ o residual', 'MF-RES'), c('Transportado – coluvial', 'MF-COL'), c('Transportado – aluvial', 'MF-ALU'),
     c('Transportado – eólico', 'MF-EOL'), c('Transportado – glacial', 'MF-GLA'), c('Transportado – lacustre', 'MF-LAC'),
     c('Transportado – marino', 'MF-MAR'), c('Mixto', 'MF-MIX'), c('No determinado', 'MF-ND')],
@@ -195,8 +195,18 @@ const calicataFicha = {
         { f: 'afloramientos', n: 'Afloramientos rocosos', ...PORCENTAJE, ayuda: 'Roca continua expuesta (no piedras sueltas).' },
         { f: 'erosion', n: 'Erosión', t: 'una', op: L.erosion,
           ayuda: 'E2: pérdida hasta 25% del horizonte A · E3: 25–75% · E4: ~75% · E5: pérdida total.' },
+        // Siempre visible (antes solo aparecía con erosión E2–E5 y el equipo no lo veía).
         { f: 'tipo_erosion', n: 'Tipo de erosión', t: 'varias', op: L.tipoErosion,
-          si: (v) => v.erosion && !v.erosion.startsWith('No aparente') },
+          ayuda: 'Marca uno o más. Si la erosión es «No aparente», marca «Sin erosión».',
+          valida: (v) => {
+            const t = v.tipo_erosion || [];
+            const sin = t.includes('Sin erosión');
+            if (!t.length || !v.erosion) return '';
+            if (sin && t.length > 1) return '«Sin erosión» no se combina con otros tipos';
+            if (v.erosion.startsWith('No aparente') && !sin) return 'con erosión «No aparente» marca «Sin erosión»';
+            if (!v.erosion.startsWith('No aparente') && sin) return 'hay erosión: marca de qué tipo';
+            return '';
+          } },
         { f: 'modo_formacion', n: 'Modo de formación', t: 'una', op: L.modoFormacion },
         { f: 'fisiografia', n: 'Fisiografía', t: 'una', op: L.fisiografia, otro: 'fisiografia_otra' },
         { f: 'fisiografia_otra', n: 'Fisiografía (especificar paisaje)', t: 'texto', si: (v) => esOtro(v.fisiografia) },

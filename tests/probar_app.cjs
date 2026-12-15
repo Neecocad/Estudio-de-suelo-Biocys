@@ -64,6 +64,8 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
 
   // ===== Calicata =====
   await p.click('.selector-ficha [data-ficha="calicata"]');
+  await p.click('#btn-guardar');
+  assert.match(await p.textContent('#errores'), /Fisiografía: falta completar/, 'la ficha vacía lista lo que falta');
   await elegirCalicata('calicata', 12);
   assert.equal(await p.inputValue(`${campo('calicata', 'uh')} input`), 'UH-07');
   // Evaluador: lista en orden alfabético, filtrable al escribir.
@@ -83,8 +85,15 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   await p.fill(`${campo('calicata', 'cobertura_vegetal')} input`, '40');
   assert.ok(await p.isHidden(`${campo('calicata', 'cobertura_vegetal')} .hint.error`));
   // Elegir una opción = lista desplegable; varias = botones.
+  assert.ok(await p.isVisible(campo('calicata', 'tipo_erosion')), 'tipo de erosión siempre visible');
+  const orden = await p.$$eval(`${ficha('calicata')} .campo`, (ws) => ws.map((w) => w.dataset.f));
+  assert.equal(orden[orden.indexOf('erosion') + 1], 'tipo_erosion');
+  assert.equal(orden[orden.indexOf('tipo_erosion') + 1], 'modo_formacion');
+  await elegir(campo('calicata', 'erosion'), 'No aparente (E1)');
+  await p.click(`${campo('calicata', 'tipo_erosion')} .chip[data-valor="Laminar"]`);
+  await p.click('#btn-guardar');
+  assert.match(await p.textContent('#errores'), /marca «Sin erosión»/);
   await elegir(campo('calicata', 'erosion'), 'Ligera (E2)');
-  assert.ok(await p.isVisible(campo('calicata', 'tipo_erosion')), 'tipo de erosión aparece con erosión ≠ E1');
   assert.ok(await p.locator(`${campo('calicata', 'tipo_erosion')} .chip`).count() > 1, 'tipo de erosión admite varias');
   await elegir(campo('calicata', 'limitante'), 'Roca');
   await p.fill(`${campo('calicata', 'profundidad_excavada')} input`, '80');

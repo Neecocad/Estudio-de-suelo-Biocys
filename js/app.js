@@ -7,7 +7,7 @@ import * as SYNC from './sync.js';
 import { FICHAS, FICHA, PROYECTO } from './fichas.js';
 import { Formulario, hoyLocal, uuid } from './formulario.js';
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));

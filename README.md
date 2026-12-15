@@ -65,9 +65,10 @@ Las mediciones de humedad funcionan igual (hoja *Mediciones humedad*).
 
 - **Todo es obligatorio salvo las observaciones** (y las repeticiones 2 y 3 de
   humedad). Si falta algo, no se guarda: se marca en rojo y se lista arriba del
-  botón Guardar. Los campos que dependen de otro (p. ej. *tipo de erosión* solo
-  si hay erosión, *foto de la limitante* solo si hay limitante) aparecen y se
-  exigen solo cuando corresponde.
+  botón Guardar. Los campos que dependen de otro (p. ej. *foto de la limitante*
+  solo si hay limitante) aparecen y se exigen solo cuando corresponde.
+- **Tipo de erosión** está siempre visible, entre *Erosión* y *Modo de
+  formación*. Con erosión *No aparente (E1)* se marca *Sin erosión*.
 - **Elegir una opción = lista desplegable.** Solo donde se puede marcar más
   de una (p. ej. *tipo de erosión*, *muestras tomadas*) se usan botones.
 - **Profundidad efectiva** se elige de la lista de rangos (D1 menor de 20 cm …

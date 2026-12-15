@@ -289,7 +289,7 @@ class Grupo {
       } else if (k.t === 'foto') {
         if (!this.fotos[k.f] && !k.opcional) msg = 'falta la fotografía';
       } else if (vacio(v[k.f])) {
-        if (!k.opcional) msg = k.otro && ctl.cb.valor === OPCION_OTRO ? 'falta escribir el nombre' : 'falta completar';
+        if (!k.opcional) msg = k.otro && ctl.cb && ctl.cb.valor === OPCION_OTRO ? 'falta escribir el nombre' : 'falta completar';
       } else if (k.t === 'num') {
         msg = fueraDeRango(k, v[k.f]);
       } else if (k.t === 'fecha' && v[k.f] > hoyLocal()) msg = 'no puede ser una fecha futura';
