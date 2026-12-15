@@ -1,6 +1,6 @@
 // Service Worker — guarda una copia de la app en el celular para que funcione sin señal.
 // Al cambiar cualquier archivo de la lista, subir CACHE (y VERSION en js/app.js).
-const CACHE = 'suelo-santiago-solar-v4';
+const CACHE = 'suelo-santiago-solar-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -35,13 +35,14 @@ self.addEventListener('activate', (e) => {
 });
 
 // Red primero: con internet baja la última versión y refresca la copia guardada;
-// sin señal (terreno) usa lo último guardado.
+// sin señal (terreno) usa lo último guardado. `no-cache` obliga a preguntarle
+// al servidor si hay algo nuevo (si no, el navegador usa su copia por 10 min).
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   if (!e.request.url.startsWith(self.location.origin)) return;
 
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request.url, { cache: 'no-cache' })
       .then((resp) => {
         if (resp && resp.ok) {
           const copy = resp.clone();
