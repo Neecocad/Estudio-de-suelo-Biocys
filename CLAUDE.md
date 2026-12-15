@@ -13,14 +13,18 @@ en español.
 PWA offline con las **fichas de terreno del estudio de suelo de Santiago Solar**
 (Biocys). Construida a partir de `Neecocad/colectasemillas` (rama
 `formulario-colecta`) siguiendo su `docs/PATRONES.md` (copiado en `docs/`).
-Cuatro fichas, cada una con punto GPS (UTM 19S) y fotos etiquetadas:
+Cinco fichas, cada una con punto GPS (UTM 19S) y fotos etiquetadas:
 
-1. **Calicata**: descripción (identificación, entorno, perfil) + **horizontes que
-   se van agregando** (O, A1, A2, B…), cada uno con su foto de detalle.
-2. **Muestra de suelo**: una por muestra (MA análisis químico / MI cilindro).
-3. **Humedad**: una evaluación por calicata + **mediciones por profundidad** que
+1. **Calicata**: descripción (identificación, entorno, perfil). Sin horizontes.
+2. **Horizontes**: pestaña aparte. Se elige el código de calicata y se van
+   **agregando horizontes** (O, A1, A2, B…), cada uno con su foto. Varias
+   personas pueden registrar horizontes de la misma calicata (un registro cada
+   una); se juntan por el código. N.º de horizontes se escribe a mano.
+3. **Muestras**: un registro por toma; se marcan MA y/o MI, extracción común,
+   un código y una foto por muestra.
+4. **Humedad**: una evaluación por calicata + **mediciones por profundidad** que
    se van agregando, cada una con su foto.
-4. **Raíces**: una por individuo evaluado.
+5. **Raíces**: una por individuo evaluado.
 
 Fuente de campos y listas: `datos/Informacion_de_UH_y_calicatas.xlsx`, solo las
 hojas «Parametros calicata + formulari», «Parametros muestras de suelo»,
@@ -38,8 +42,11 @@ se toma únicamente el listado de calicatas → UH → sector y la lista de UH.
   3 de humedad). Los condicionales (`si:`) solo se exigen si se muestran.
 - La pendiente (% y clase A–I) se quitó de la ficha de calicata a pedido del
   equipo (sin clinómetro es difícil de medir). Exposición y forma de pendiente siguen.
-- Clases automáticas según los rangos de la ficha: profundidad
-  efectiva (D1–D5; D6 nunca automático), pedregosidad subsuperficial (DP1–DP5),
+- Elegir una opción = `<select>` (lista desplegable); solo `varias` usa botones.
+  Profundidad efectiva es una lista de rangos (D1–D6). Porcentajes 0–100.
+- Evaluador: combo con `EVALUADORES` (orden alfabético) + «Otro (especificar)»
+  que guarda el texto en mayúsculas.
+- Clases automáticas según los rangos de la ficha: pedregosidad subsuperficial (DP1–DP5),
   categoría de altura (CA-1–3), promedio de humedad, días desde la calicata.
 - UH y sector salen de la calicata elegida (solo lectura). En raíces se eligen.
 - Fecha y evaluador se reponen **solo el mismo día** (localStorage con la fecha).
@@ -48,6 +55,8 @@ se toma únicamente el listado de calicatas → UH → sector y la lista de UH.
 - **Correcciones solo desde la app** (✏️): mismo `record_id`; punto y fotos ya
   tomadas quedan bloqueados. Se pueden agregar o quitar horizontes/mediciones;
   el script borra de la planilla los quitados y manda su foto a la papelera.
+- El script ubica las columnas **por título** (`_MAPAS`): columnas de campos
+  quitados quedan con sus datos; títulos nuevos se agregan al final.
 - `js/catalogos-datos.js` es generado (`tools/generar_catalogos.py`), y el
   bloque `<COLUMNAS>` de `Codigo.gs` también (`tools/generar_columnas.mjs`):
   nunca se editan a mano.

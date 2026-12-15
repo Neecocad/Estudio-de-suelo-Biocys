@@ -51,9 +51,9 @@ main { padding: 14px; max-width: 640px; margin: 0 auto; }
 .view.active { display: block; }
 
 /* ---------- Selector de ficha ---------- */
-.selector-ficha { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.selector-ficha { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 8px; }
 .selector-ficha button {
-  border: 1px solid var(--borde); background: var(--card); border-radius: 11px; padding: 8px 2px; font-size: .78rem;
+  border: 1px solid var(--borde); background: var(--card); border-radius: 11px; padding: 8px 1px; font-size: .7rem;
   color: var(--gris); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: inherit;
 }
 .selector-ficha button span { font-size: 1.35rem; }
@@ -198,3 +198,5 @@ textarea { resize: vertical; }
 .aviso-edicion span { font-style: italic; }
 .aviso-bloqueo { color: var(--primario); font-weight: 600; }
 .mayusculas::placeholder { text-transform: none; }
+.hint.error { color: var(--peligro); font-weight: 600; }
+.otro { margin-top: 10px; }

@@ -55,78 +55,117 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
     await p.waitForSelector(`${sel} .foto-preview:not(.hidden)`);
   }
 
+  const elegir = (sel, valor) => p.selectOption(`${sel} select`, valor);
+  async function elegirEvaluador(id, texto, nombre) {
+    await p.click(`${campo(id, 'evaluador')} input`);
+    await p.fill(`${campo(id, 'evaluador')} input`, texto);
+    await p.click(`${campo(id, 'evaluador')} li[data-valor="${nombre}"]`);
+  }
+
   // ===== Calicata =====
   await p.click('.selector-ficha [data-ficha="calicata"]');
   await elegirCalicata('calicata', 12);
   assert.equal(await p.inputValue(`${campo('calicata', 'uh')} input`), 'UH-07');
-  await p.fill(`${campo('calicata', 'evaluador')} input`, 'ana pérez');
-  assert.equal(await p.inputValue(`${campo('calicata', 'evaluador')} input`), 'ANA PÉREZ');
+  // Evaluador: lista en orden alfabético, filtrable al escribir.
+  await p.click(`${campo('calicata', 'evaluador')} input`);
+  const lista = await p.$$eval(`${campo('calicata', 'evaluador')} li[data-valor]`, (ls) => ls.map((l) => l.dataset.valor));
+  assert.deepEqual(lista, ['Barbara Aros', 'Cristian Morales', 'Hector Díaz', 'Mauricio Lemus', 'Nicolás Calderón', 'Sabina Madariaga', 'Otro (especificar)']);
+  await p.fill(`${campo('calicata', 'evaluador')} input`, 'nico');
+  assert.equal(await p.locator(`${campo('calicata', 'evaluador')} li[data-valor]:visible`).count(), 1, 'el texto filtra la lista');
+  await p.click(`${campo('calicata', 'evaluador')} li[data-valor="Nicolás Calderón"]`);
   await foto(campo('calicata', 'foto_entorno')); // toma el punto solo
   assert.ok(await p.inputValue(`${campo('calicata', 'punto')} [data-gps="este"]`));
   assert.equal(await p.locator(campo('calicata', 'pendiente_pct')).count(), 0, 'sin campo pendiente');
-  await p.click(`${campo('calicata', 'erosion')} .chip[data-valor="Ligera (E2)"]`);
+  assert.equal(await p.locator(`${ficha('calicata')} .btn-agregar`).count(), 0, 'los horizontes ya no van en la calicata');
+  // Porcentajes: entre 0 y 100.
+  await p.fill(`${campo('calicata', 'cobertura_vegetal')} input`, '150');
+  assert.match(await p.textContent(`${campo('calicata', 'cobertura_vegetal')} .hint.error`), /entre 0 y 100/);
+  await p.fill(`${campo('calicata', 'cobertura_vegetal')} input`, '40');
+  assert.ok(await p.isHidden(`${campo('calicata', 'cobertura_vegetal')} .hint.error`));
+  // Elegir una opción = lista desplegable; varias = botones.
+  await elegir(campo('calicata', 'erosion'), 'Ligera (E2)');
   assert.ok(await p.isVisible(campo('calicata', 'tipo_erosion')), 'tipo de erosión aparece con erosión ≠ E1');
-  await p.click(`${campo('calicata', 'limitante')} .chip[data-valor="Roca"]`);
+  assert.ok(await p.locator(`${campo('calicata', 'tipo_erosion')} .chip`).count() > 1, 'tipo de erosión admite varias');
+  await elegir(campo('calicata', 'limitante'), 'Roca');
   await p.fill(`${campo('calicata', 'profundidad_excavada')} input`, '80');
-  await p.fill(`${campo('calicata', 'profundidad_efectiva')} input`, '60');
-  assert.equal(await p.inputValue(`${campo('calicata', 'profundidad_efectiva_clase')} input`), 'Ligeramente profundo (D3)');
-  await p.click(`${campo('calicata', 'fisiografia')} .chip[data-valor="Otra / planicie (FI-OTR)"]`);
+  await elegir(campo('calicata', 'profundidad_efectiva'), 'Ligeramente profundo (D3) · 40 a 70 cm');
+  await elegir(campo('calicata', 'fisiografia'), 'Otra / planicie (FI-OTR)');
   assert.ok(await p.isVisible(campo('calicata', 'fisiografia_otra')));
   await llenarVisibles(ficha('calicata'));
   await foto(campo('calicata', 'foto_limitante'));
-  await foto(campo('calicata', 'foto_perfil'));
-
-  // Guardar sin horizontes: debe pedir al menos uno.
-  await p.click('#btn-guardar');
-  assert.match(await p.textContent('#errores'), /agrega al menos un horizonte/);
-
-  // Horizontes O, A1, A2, B
-  for (const [i, d] of ['O', 'A1', 'A2', 'B'].entries()) {
-    await p.click(`${ficha('calicata')} .btn-agregar`);
-    const item = `${ficha('calicata')} details.item:nth-of-type(${i + 1})`;
-    await p.fill(`${item} .campo[data-f="designacion"] input`, d.toLowerCase());
-    if (i > 0) assert.equal(await p.inputValue(`${item} .campo[data-f="prof_inicio"] input`), String(i * 15), 'parte donde terminó el anterior');
-    await p.fill(`${item} .campo[data-f="prof_fin"] input`, String((i + 1) * 15));
-    await llenarVisibles(item);
-    await foto(`${item} .campo[data-f="foto_detalle"]`);
-  }
-  assert.equal(await p.inputValue(`${campo('calicata', 'n_horizontes')} input`), '4');
   await p.click('#btn-guardar');
   await p.waitForFunction(() => document.getElementById('count').textContent === '1');
-  console.log('✓ calicata con 4 horizontes guardada');
+  console.log('✓ calicata guardada (sin horizontes)');
+
+  // ===== Horizontes: dos personas en la misma calicata =====
+  async function registrarHorizontes(quien, texto, designaciones, desde) {
+    await p.click('.selector-ficha [data-ficha="horizontes"]');
+    await elegirCalicata('horizontes', 12);
+    assert.equal(await p.inputValue(`${campo('horizontes', 'uh')} input`), 'UH-07');
+    if (quien) await elegirEvaluador('horizontes', texto, quien);
+    await p.fill(`${campo('horizontes', 'n_horizontes')} input`, '4');
+    await foto(campo('horizontes', 'foto_perfil'));
+    for (const [i, d] of designaciones.entries()) {
+      await p.click(`${ficha('horizontes')} .btn-agregar`);
+      const item = `${ficha('horizontes')} details.item:nth-of-type(${i + 1})`;
+      await p.fill(`${item} .campo[data-f="designacion"] input`, d.toLowerCase());
+      if (i === 0) await p.fill(`${item} .campo[data-f="prof_inicio"] input`, String(desde));
+      else assert.equal(await p.inputValue(`${item} .campo[data-f="prof_inicio"] input`), String(desde + i * 15), 'parte donde terminó el anterior');
+      await p.fill(`${item} .campo[data-f="prof_fin"] input`, String(desde + (i + 1) * 15));
+      await llenarVisibles(item);
+      await foto(`${item} .campo[data-f="foto_detalle"]`);
+    }
+    await llenarVisibles(ficha('horizontes'));
+    assert.equal(await p.inputValue(`${campo('horizontes', 'n_horizontes')} input`), '4', 'el número de horizontes no se calcula solo');
+    await p.click('#btn-guardar');
+  }
+  await registrarHorizontes(null, '', ['O', 'A1'], 0);
+  await p.waitForFunction(() => document.getElementById('count').textContent === '2');
+  await registrarHorizontes('Sabina Madariaga', 'sabi', ['A2', 'B'], 30);
+  await p.waitForFunction(() => document.getElementById('count').textContent === '3');
+  console.log('✓ horizontes O, A1 y A2, B registrados por dos personas');
 
   // ===== Humedad: la fecha de la calicata se completa sola =====
   await p.click('.selector-ficha [data-ficha="humedad"]');
-  assert.equal(await p.inputValue(`${campo('humedad', 'evaluador')} input`), 'ANA PÉREZ', 'evaluador recordado del día');
+  assert.equal(await p.inputValue(`${campo('humedad', 'evaluador')} input`), 'Sabina Madariaga', 'evaluador recordado del día');
   await elegirCalicata('humedad', 12);
   await p.waitForFunction(() => document.querySelector('.ficha[data-ficha="humedad"] .campo[data-f="fecha_calicata"] input').value !== '');
   assert.equal(await p.inputValue(`${campo('humedad', 'sector')} input`), 'Q');
   assert.equal(await p.inputValue(`${campo('humedad', 'dias_desde_calicata')} input`), '0');
   await p.click(`${ficha('humedad')} .btn-agregar`);
   const m = `${ficha('humedad')} details.item:nth-of-type(1)`;
-  await p.click(`${m} .campo[data-f="realizada"] .chip[data-valor="Sí (MR-S)"]`);
+  await elegir(`${m} .campo[data-f="realizada"]`, 'Sí (MR-S)');
   await p.fill(`${m} .campo[data-f="rep1"] input`, '10');
   await p.fill(`${m} .campo[data-f="rep2"] input`, '13');
   await llenarVisibles(ficha('humedad'));
   assert.equal(await p.inputValue(`${m} .campo[data-f="promedio"] input`), '17.67'); // 10, 13 y 30 (rep3 rellenada)
   await foto(`${m} .campo[data-f="foto_medicion"]`);
   await p.click('#btn-guardar');
-  await p.waitForFunction(() => document.getElementById('count').textContent === '2');
+  await p.waitForFunction(() => document.getElementById('count').textContent === '4');
   console.log('✓ humedad guardada');
 
-  // ===== Muestra (aviso de 40 cm) y raíces =====
+  // ===== Muestras MA + MI (extracción común) y raíces =====
   await p.click('.selector-ficha [data-ficha="muestra"]');
   await elegirCalicata('muestra', 12);
-  await p.click(`${campo('muestra', 'tipo_muestra')} .chip[data-valor="Inalterada / densidad con cilindro (MI)"]`);
-  assert.equal(await p.inputValue(`${campo('muestra', 'codigo_muestra')} input`), 'UH-07-12-MI');
+  await p.click(`${campo('muestra', 'muestras')} .chip[data-valor="Análisis químico (MA)"]`);
+  await p.click(`${campo('muestra', 'muestras')} .chip[data-valor="Inalterada / densidad con cilindro (MI)"]`);
+  assert.equal(await p.inputValue(`${campo('muestra', 'codigo_ma')} input`), 'UH-07-12-MA');
+  assert.equal(await p.inputValue(`${campo('muestra', 'codigo_mi')} input`), 'UH-07-12-MI');
   await p.fill(`${campo('muestra', 'profundidad_real')} input`, '35');
   assert.match(await p.textContent(`${campo('muestra', 'profundidad_real')} .hint.warn`), /objetivo es 40 cm/);
   await llenarVisibles(ficha('muestra'));
-  await foto(campo('muestra', 'foto_extraccion'));
+  await foto(campo('muestra', 'foto_ma'));
+  await foto(campo('muestra', 'foto_mi'));
   await p.click('#btn-guardar');
-  await p.waitForFunction(() => document.getElementById('count').textContent === '3');
+  await p.waitForFunction(() => document.getElementById('count').textContent === '5');
 
   await p.click('.selector-ficha [data-ficha="raices"]');
+  // Evaluador fuera de la lista: «Otro (especificar)» + nombre en mayúsculas.
+  await elegirEvaluador('raices', 'otro', 'Otro (especificar)');
+  await p.click('#btn-guardar');
+  assert.match(await p.textContent('#errores'), /falta escribir el nombre/);
+  await p.fill(`${campo('raices', 'evaluador')} .otro input`, 'ana pérez');
+  assert.equal(await p.inputValue(`${campo('raices', 'evaluador')} .otro input`), 'ANA PÉREZ');
   await p.fill(`${campo('raices', 'codigo_individuo')} input`, 'ind-5');
   await p.click(`${campo('raices', 'uh')} input`);
   await p.click(`${campo('raices', 'uh')} li[data-valor="UH-07"]`);
@@ -137,19 +176,20 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   await foto(campo('raices', 'foto_individuo'));
   await foto(campo('raices', 'foto_raices'));
   await p.click('#btn-guardar');
-  await p.waitForFunction(() => document.getElementById('count').textContent === '4');
-  console.log('✓ muestra y raíces guardadas');
+  await p.waitForFunction(() => document.getElementById('count').textContent === '6');
+  console.log('✓ muestras y raíces guardadas');
 
-  // ===== Corrección de la calicata: punto y fotos bloqueados; se quita A2 =====
+  // ===== Corrección del primer registro de horizontes: punto y fotos bloqueados; se quita A1 =====
   await p.click('.tab[data-view="list"]');
-  await p.click('.card:has(strong:text-is("Calicata 12 · UH-07")) [data-accion="editar"]');
+  await p.locator('.card:has(strong:text-is("Horizontes · Calicata 12 · UH-07"))').last().locator('[data-accion="editar"]').click();
   await p.waitForTimeout(300);
   assert.ok(await p.isVisible('#aviso-edicion'));
-  assert.ok(await p.isHidden(`${campo('calicata', 'punto')} .btn-gps`), 'punto bloqueado');
-  assert.ok(await p.isHidden(`${campo('calicata', 'foto_entorno')} .btn-foto`), 'foto bloqueada');
-  assert.equal(await p.locator(`${ficha('calicata')} details.item`).count(), 4);
-  await p.click(`${ficha('calicata')} details.item:nth-of-type(3) summary`);
-  await p.click(`${ficha('calicata')} details.item:nth-of-type(3) [data-accion="quitar"]`);
+  assert.ok(await p.isHidden(`${campo('horizontes', 'punto')} .btn-gps`), 'punto bloqueado');
+  assert.ok(await p.isHidden(`${campo('horizontes', 'foto_perfil')} .btn-foto`), 'foto bloqueada');
+  assert.equal(await p.locator(`${ficha('horizontes')} details.item`).count(), 2);
+  assert.equal(await p.inputValue(`${ficha('horizontes')} details.item:nth-of-type(2) .campo[data-f="designacion"] input`), 'A1');
+  await p.click(`${ficha('horizontes')} details.item:nth-of-type(2) summary`);
+  await p.click(`${ficha('horizontes')} details.item:nth-of-type(2) [data-accion="quitar"]`);
   await p.click('#btn-guardar');
   await p.waitForSelector('#view-list.active');
   console.log('✓ corrección guardada');
@@ -160,16 +200,23 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   await p.fill('#sync-url', URL_SYNC);
   await p.dispatchEvent('#sync-url', 'change');
   await p.click('#btn-sync');
-  await p.waitForFunction(() => /Sincronizados 4 de 4/.test(document.getElementById('sync-info').textContent));
+  await p.waitForFunction(() => /Sincronizados 6 de 6/.test(document.getElementById('sync-info').textContent));
   const porTipo = recibidas.reduce((o, x) => ({ ...o, [x.tipo]: (o[x.tipo] || 0) + 1 }), {});
-  assert.deepEqual(porTipo, { calicata: 1, horizonte: 3, humedad: 1, medicion_humedad: 1, muestra: 1, raices: 1 });
+  assert.deepEqual(porTipo, { calicata: 1, horizontes: 2, horizonte: 3, humedad: 1, medicion_humedad: 1, muestra: 1, raices: 1 });
   const cal = recibidas.find((x) => x.tipo === 'calicata');
-  assert.equal(cal.hijos.ids.length, 3);
   assert.equal(cal.carpeta, 'Calicata 12');
+  assert.equal(cal.datos.evaluador, 'Nicolás Calderón');
   assert.match(cal.datos.foto_entorno, /^C12_\d{8}_Calicata_Entorno\.jpg$/);
-  const hz = recibidas.filter((x) => x.tipo === 'horizonte').map((x) => x.datos.designacion);
-  assert.deepEqual(hz, ['O', 'A1', 'B']);
-  assert.match(recibidas.find((x) => x.tipo === 'horizonte').fotos.foto_detalle.nombre, /_H1-O_Detalle\.jpg$/);
+  assert.equal(cal.datos.profundidad_efectiva, 'Ligeramente profundo (D3) · 40 a 70 cm');
+  const hz = recibidas.filter((x) => x.tipo === 'horizonte');
+  assert.deepEqual(hz.map((x) => x.datos.designacion).sort(), ['A2', 'B', 'O']);
+  assert.ok(hz.every((x) => x.datos.calicata === '12'));
+  assert.equal(recibidas.filter((x) => x.tipo === 'horizontes').map((x) => x.datos.n_horizontes).join(), '4,4');
+  assert.match(hz[0].fotos.foto_detalle.nombre, /^C12_\d{8}_Horizontes-.{4}_H1-/);
+  const mu = recibidas.find((x) => x.tipo === 'muestra');
+  assert.equal(mu.datos.codigo_mi, 'UH-07-12-MI');
+  assert.ok(mu.fotos.foto_ma && mu.fotos.foto_mi);
+  assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.evaluador, 'ANA PÉREZ');
   await p.waitForFunction(() => document.getElementById('n-pendientes').textContent === '0');
   console.log('✓ sincronizado:', JSON.stringify(porTipo));
 
