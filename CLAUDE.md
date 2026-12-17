@@ -44,6 +44,11 @@ se toma únicamente el listado de calicatas → UH → sector y la lista de UH.
   equipo (sin clinómetro es difícil de medir). Exposición y forma de pendiente siguen.
 - Elegir una opción = `<select>` (lista desplegable); solo `varias` usa botones.
   Profundidad efectiva es una lista de rangos (D1–D6). Porcentajes 0–100.
+- Designación de horizontes: listas dependientes (`op` como función en
+  `fichas.js`, objeto `DESIG`) según `docs/Especificacion_designacion_horizontes.docx`;
+  la designación final es automática (`designacionHorizonte`). Lo no previsto va
+  por «Otra designación» + observación obligatoria + revisión técnica.
+- Vegetación es texto libre; infiltración evaluada pide **tiempo (s)**, no tasa.
 - Evaluador: combo con `EVALUADORES` (orden alfabético) + «Otro (especificar)»
   que guarda el texto en mayúsculas.
 - Clases automáticas según los rangos de la ficha: pedregosidad subsuperficial (DP1–DP5),

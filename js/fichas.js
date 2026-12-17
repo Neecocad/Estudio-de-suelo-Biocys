@@ -77,7 +77,6 @@ const L = {
   exposicion: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'],
   formaPendiente: [c('Lineal', 'L'), c('Convexa', 'V'), c('Cóncava', 'C')],
   pedregosidadSup: [c('Sin pedregosidad', 'P1'), c('Ligera', 'P2'), c('Moderada', 'P3'), c('Abundante', 'P4'), c('Muy abundante', 'P5')],
-  vegetacion: ['Arbórea', 'Arbustiva', 'Herbácea', 'Mixta', 'Ausente'],
   erosion: [c('No aparente', 'E1'), c('Ligera', 'E2'), c('Moderada', 'E3'), c('Severa', 'E4'), c('Muy severa', 'E5')],
   tipoErosion: ['Laminar', 'Canalículos', 'Regueros', 'Cárcavas', 'Movimientos en masa', 'Sin erosión'],
   modoFormacion: [c('In situ o residual', 'MF-RES'), c('Transportado – coluvial', 'MF-COL'), c('Transportado – aluvial', 'MF-ALU'),
@@ -138,6 +137,109 @@ const L = {
 
 const HORIZONTE_VALIDO = /^(O|A|E|B|C|R)/;
 
+// ---------- Designación de horizontes ----------
+// Según «Especificación formulario designación horizontes Santiago Solar»
+// (Fuentes Espoz 2006; Schoeneberger et al. 1998). La designación se arma sola
+// con listas que dependen unas de otras; lo no previsto va por «Otra designación».
+export const DESIG = {
+  tipos: ['Simple (S) · ej. B', 'Transicional (T) · ej. BC', 'Combinado (C) · ej. B/C', 'Otra designación (revisión técnica)'],
+  maestros: { O: 'Orgánico', A: 'Mineral superficial', E: 'Eluvial', B: 'Mineral subsuperficial', C: 'Material parental', R: 'Roca consolidada' },
+  // Sección 3: horizonte predominante → secundarios posibles (T y C).
+  secundario: { A: ['B', 'E', 'C'], E: ['A', 'B'], B: ['A', 'E', 'C'], C: ['A', 'B'] },
+  // Sección 5: catálogo de sufijos (ff, jj y ss son un solo sufijo).
+  sufijos: {
+    a: 'Materia orgánica altamente descompuesta', b: 'Horizonte genético enterrado', c: 'Acumulación de concreciones o nódulos',
+    d: 'Restricción física al desarrollo radicular (no cementado)', e: 'Materia orgánica moderadamente descompuesta',
+    f: 'Material permanentemente congelado con hielo', ff: 'Permafrost seco', g: 'Gleización fuerte',
+    h: 'Acumulación iluvial de materia orgánica', i: 'Materia orgánica ligeramente descompuesta', j: 'Acumulación de jarosita',
+    jj: 'Evidencia de crioturbación', k: 'Acumulación de carbonatos', m: 'Cementación continua o casi continua',
+    n: 'Acumulación de sodio intercambiable', o: 'Acumulación residual de sesquióxidos', p: 'Arado u otra perturbación superficial',
+    q: 'Acumulación secundaria de sílice', r: 'Roca parental meteorizada o blanda',
+    s: 'Acumulación iluvial de sesquióxidos y materia orgánica', ss: 'Superficies de fricción (slickensides)',
+    t: 'Acumulación de arcillas silicatadas', v: 'Presencia de plintita', w: 'Desarrollo de color o estructura',
+    x: 'Características de fragipán', y: 'Acumulación de yeso', z: 'Acumulación de sales más solubles que el yeso',
+  },
+  // Sección 4: primer sufijo según el horizonte maestro (Eg fuera del menú, R16).
+  sufijo1: {
+    O: ['a', 'e', 'i', 'p', 'f', 'ff'], A: ['p', 'b', 'g', 'k', 'ss'], E: ['b'],
+    B: ['b', 'c', 'd', 'f', 'ff', 'g', 'h', 'j', 'jj', 'k', 'm', 'n', 'o', 'q', 's', 'ss', 't', 'v', 'w', 'x', 'y', 'z'],
+    C: ['r', 'd', 'c', 'f', 'ff', 'g', 'jj', 'k', 'm', 'n', 'q', 'ss', 'y', 'z'], R: [],
+  },
+  // Sección 6: segundo sufijo según horizonte + primer sufijo (máximo dos, R01).
+  sufijo2: {
+    'A-p': ['g', 'b'], 'A-g': ['b'], 'A-k': ['b'], 'B-h': ['s'],
+    'B-t': ['k', 'g', 'c', 'n', 'o', 'q', 'y', 'z', 'ss', 'x', 'b'], 'B-k': ['m', 'ss'], 'B-q': ['m'],
+    'B-s': ['m', 'v'], 'B-y': ['m'], 'B-z': ['m'], 'B-ss': ['k'], 'C-r': ['t'],
+  },
+  SIN: 'Sin sufijo',
+  REAPARICION: ['No', "Sí · agrega apóstrofo (')"],
+};
+const codigoDe = (o) => String(o || '').split(' · ')[0];
+const opMaestro = (h) => `${h} · ${DESIG.maestros[h]}`;
+const opSufijo = (x) => `${x} · ${DESIG.sufijos[x]}`;
+const tipoH = (v) => (v.tipo_horizonte || '').match(/\((S|T|C)\)/)?.[1] || (v.tipo_horizonte ? 'OTRA' : '');
+const sufijosDe = (v) => {
+  const s1 = v.sufijo_1 && v.sufijo_1 !== DESIG.SIN ? codigoDe(v.sufijo_1) : '';
+  const s2 = s1 && v.sufijo_2 && v.sufijo_2 !== DESIG.SIN ? codigoDe(v.sufijo_2) : '';
+  return [s1, s2];
+};
+// Arma la designación final: [discontinuidad][maestro(s)]['][sufijos][subdivisión].
+// Devuelve '' mientras falte algo obligatorio.
+export function designacionHorizonte(v) {
+  const t = tipoH(v);
+  if (t === 'OTRA') return (v.otra_designacion || '').trim();
+  const h = codigoDe(v.horizonte_principal);
+  if (!t || !h) return '';
+  let letras = h;
+  if (t !== 'S') {
+    const h2 = codigoDe(v.horizonte_secundario);
+    if (!h2) return '';
+    letras = t === 'T' ? h + h2 : `${h}/${h2}`;
+  }
+  let suf = '';
+  if (t === 'S' && h !== 'R') {
+    if (!v.sufijo_1) return '';
+    const [s1, s2] = sufijosDe(v);
+    if (s1 && DESIG.sufijo2[`${h}-${s1}`] && !v.sufijo_2) return '';
+    suf = s1 + s2;
+  }
+  const pre = v.discontinuidad !== '' && v.discontinuidad != null ? String(v.discontinuidad) : '';
+  const prima = (v.reaparicion || '').startsWith('Sí') ? "'" : '';
+  const sub = v.subdivision !== '' && v.subdivision != null ? String(v.subdivision) : '';
+  return `${pre}${letras}${prima}${suf}${sub}`;
+}
+const esOtraDesig = (v) => tipoH(v) === 'OTRA';
+const conTipo = (v) => !!tipoH(v) && !esOtraDesig(v);
+const camposDesignacion = [
+  { f: 'tipo_horizonte', n: 'Tipo de horizonte', t: 'una', op: DESIG.tipos,
+    ayuda: 'Simple: un horizonte maestro · Transicional: rasgos de dos, predomina el primero (BC) · Combinado: materiales diferenciables de dos (B/C).' },
+  { f: 'horizonte_principal', n: 'Horizonte principal', t: 'una', si: conTipo,
+    op: (v) => (tipoH(v) === 'S' ? Object.keys(DESIG.maestros) : Object.keys(DESIG.secundario)).map(opMaestro) },
+  { f: 'horizonte_secundario', n: 'Horizonte secundario', t: 'una',
+    si: (v) => ['T', 'C'].includes(tipoH(v)) && !!v.horizonte_principal,
+    op: (v) => (DESIG.secundario[codigoDe(v.horizonte_principal)] || []).map(opMaestro) },
+  { f: 'sufijo_1', n: 'Sufijo 1', t: 'una',
+    si: (v) => tipoH(v) === 'S' && !!v.horizonte_principal && codigoDe(v.horizonte_principal) !== 'R',
+    op: (v) => [DESIG.SIN, ...(DESIG.sufijo1[codigoDe(v.horizonte_principal)] || []).map(opSufijo)],
+    ayuda: 'Solo los sufijos habilitados para este horizonte. Elige «Sin sufijo» si no corresponde.' },
+  { f: 'sufijo_2', n: 'Sufijo 2', t: 'una',
+    si: (v) => tipoH(v) === 'S' && !!sufijosDe(v)[0] && !!DESIG.sufijo2[`${codigoDe(v.horizonte_principal)}-${sufijosDe(v)[0]}`],
+    op: (v) => [DESIG.SIN, ...(DESIG.sufijo2[`${codigoDe(v.horizonte_principal)}-${sufijosDe(v)[0]}`] || []).map(opSufijo)],
+    ayuda: 'Solo las combinaciones de dos sufijos aceptadas para el proyecto.' },
+  { f: 'discontinuidad', n: 'Discontinuidad litológica', t: 'num', min: 2, max: 9, step: 1, entero: true, opcional: true, si: conTipo,
+    ayuda: 'Desde 2; se antepone al código (2Bt). Déjalo vacío si no hay.' },
+  { f: 'subdivision', n: 'Subdivisión vertical', t: 'num', min: 1, max: 9, step: 1, entero: true, opcional: true, si: conTipo,
+    ayuda: 'Desde 1; se agrega al final (A1, Bt2). Déjalo vacío si no hay.' },
+  { f: 'reaparicion', n: 'Reaparición de horizonte', t: 'una', op: DESIG.REAPARICION, opcional: true, si: conTipo,
+    ayuda: 'Sí cuando reaparece una designación idéntica separada por otros horizontes.' },
+  { f: 'otra_designacion', n: 'Otra designación', t: 'texto', si: esOtraDesig, ph: 'Ej.: Btkn, 2BCt',
+    ayuda: 'Para casos no contemplados. Queda pendiente de revisión técnica y exige una observación.',
+    valida: (v) => (!(v.observaciones || '').trim() ? 'escribe en Observaciones la justificación' : '') },
+  { f: 'designacion', n: 'Designación', t: 'auto', calc: designacionHorizonte },
+  { f: 'revision_tecnica', n: 'Revisión técnica', t: 'auto',
+    calc: (v) => (esOtraDesig(v) ? 'Pendiente de revisión técnica' : (v.tipo_horizonte ? 'No requiere' : '')) },
+];
+
 const tiene = (v, codigo) => (v.muestras || []).some((m) => m.includes(codigo));
 const codigoMuestra = (v, tipo) => (v.calicata ? `${(calicata(v.calicata) || {}).uh}-${v.calicata}-${tipo}` : '');
 
@@ -191,7 +293,8 @@ const calicataFicha = {
         { f: 'pedregosidad_superficial', n: 'Pedregosidad superficial', t: 'una', op: L.pedregosidadSup,
           ayuda: 'P1: piedras <5%, gravas <10% · P2: 5–15% / 10–20% · P3: 15–35% / 20–40% · P4: 35–50% / 40–85% · P5: >50% / >85%.' },
         { f: 'cobertura_vegetal', n: 'Cobertura vegetal', ...PORCENTAJE, ayuda: 'Porcentaje de superficie cubierta por vegetación.' },
-        { f: 'vegetacion', n: 'Vegetación (estrato dominante)', t: 'una', op: L.vegetacion },
+        { f: 'vegetacion', n: 'Vegetación (estrato dominante)', t: 'texto',
+          ayuda: 'Texto libre: estrato dominante y especies que observes.' },
         { f: 'afloramientos', n: 'Afloramientos rocosos', ...PORCENTAJE, ayuda: 'Roca continua expuesta (no piedras sueltas).' },
         { f: 'erosion', n: 'Erosión', t: 'una', op: L.erosion,
           ayuda: 'E2: pérdida hasta 25% del horizonte A · E3: 25–75% · E4: ~75% · E5: pérdida total.' },
@@ -215,7 +318,9 @@ const calicataFicha = {
         { f: 'material_origen_otro', n: 'Material de origen (especificar)', t: 'texto', si: (v) => esOtro(v.material_origen) },
         { f: 'infiltracion', n: 'Infiltración', t: 'una', op: L.infiltracion,
           ayuda: 'Ensayo con botella de agua: qué tan rápido infiltra.' },
-        { f: 'infiltracion_tasa', n: 'Tasa de infiltración', t: 'num', min: 0, max: 10000, unidad: 'mm/h',
+        // Antes «Tasa de infiltración (mm/h)»; el equipo mide el tiempo que tarda en infiltrar.
+        { f: 'infiltracion_tiempo', n: 'Tiempo de infiltración', t: 'num', min: 0, max: 86400, unidad: 's',
+          ayuda: 'Segundos que tarda en infiltrar el agua del ensayo.',
           si: (v) => (v.infiltracion || '').startsWith('Evaluada') },
         { f: 'infiltracion_clase', n: 'Clasificación de la infiltración', t: 'una', op: L.claseInfiltracion,
           si: (v) => (v.infiltracion || '').startsWith('Evaluada') },
@@ -284,9 +389,7 @@ const horizontesFicha = {
     nuevo: (anterior) => (anterior && anterior.prof_fin !== '' ? { prof_inicio: anterior.prof_fin } : {}),
     etiqueta: (h) => `Horizonte ${h.designacion || '—'} · ${h.prof_inicio ?? '—'}–${h.prof_fin ?? '—'} cm`,
     campos: [
-      { f: 'designacion', n: 'Designación', t: 'texto', may: true, ph: 'Ej.: O, A1, A2, Bt, BC, C, R',
-        ayuda: 'Horizonte genético: O / A / E / B / C / R o transicional (AB, BC…).',
-        valida: (v) => v.designacion && !HORIZONTE_VALIDO.test(v.designacion) ? 'La designación debe partir con O, A, E, B, C o R' : '' },
+      ...camposDesignacion,
       { f: 'prof_inicio', n: 'Profundidad de inicio', ...CM },
       { f: 'prof_fin', n: 'Profundidad de término', ...CM,
         valida: (v) => num(v.prof_fin) <= num(v.prof_inicio) ? 'El término debe ser mayor que el inicio' : '' },
@@ -315,7 +418,8 @@ const horizontesFicha = {
         si: (v) => v.moteados && v.moteados !== 'Ausentes' },
       { f: 'cementacion', n: 'Cementación', t: 'una', op: L.cementacion },
       { f: 'humedad_observable', n: 'Humedad observable', t: 'una', op: L.humedadObservable },
-      { f: 'observaciones', n: 'Observaciones', t: 'area', opcional: true },
+      { f: 'observaciones', n: 'Observaciones', t: 'area', opcional: true,
+        ayuda: 'Justificación de la designación o de las características observadas.' },
       { f: 'foto_detalle', n: 'Fotografía de detalle del horizonte', t: 'foto', etiqueta: 'Detalle',
         ayuda: 'Rasgos morfológicos relevantes, con escala y profundidad.' },
     ],

@@ -4,7 +4,7 @@
 //
 // Misma lógica de la ficha de colecta de semillas (validación, foto, GPS,
 // edición con foto y punto bloqueados), pero escrita una sola vez para las
-// cuatro fichas y para los datos que se van agregando (horizontes, mediciones).
+// cinco fichas y para los datos que se van agregando (horizontes, mediciones).
 import { Combobox } from './combobox.js';
 import { latLonToUTM, HUSO_TEXTO } from './utm.js';
 import { CALICATAS, PROYECTO, camposDe } from './fichas.js';
@@ -116,8 +116,11 @@ class Grupo {
       // Elegir UNA opción: lista desplegable (pedido del equipo). Elegir VARIAS
       // (p. ej. tipo de erosión): botones que se marcan y desmarcan.
       if (k.t === 'una') {
+        // `op` puede ser una función de los demás valores (lista dependiente,
+        // p. ej. los sufijos según el horizonte): se rellena en actualizar().
+        ctl.ops = typeof k.op === 'function' ? [] : k.op;
         wrap.innerHTML = `<label for="${id}">${esc(k.n)}${opc}</label><select id="${id}">
-          <option value="">— Selecciona —</option>${k.op.map((o) => `<option>${esc(o)}</option>`).join('')}</select>${ayuda}`;
+          <option value="">— Selecciona —</option>${ctl.ops.map((o) => `<option>${esc(o)}</option>`).join('')}</select>${ayuda}`;
         ctl.el = wrap.querySelector('select');
       } else {
         const multi = k.t === 'varias' ? ' <span class="opcional">(una o más)</span>' : '';
@@ -222,7 +225,10 @@ class Grupo {
       cb.fijar(esOtro ? OPCION_OTRO : (v || ''));
       if (k.otro) ctl.otroEl.value = esOtro ? v : '';
     } else if (k.t === 'una') {
-      el.value = k.op.includes(v) ? v : '';
+      // En una lista dependiente las opciones pueden no existir aún: se guarda
+      // el valor y se aplica cuando actualizar() arma la lista.
+      if (typeof k.op === 'function') ctl.pendiente = v ?? '';
+      el.value = ctl.ops.includes(v) ? v : '';
     } else if (k.t === 'varias') {
       const set = new Set(Array.isArray(v) ? v : []);
       el.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(set.has(b.dataset.valor))));
@@ -246,6 +252,19 @@ class Grupo {
     for (const k of this.campos) {
       const ctl = this.ctl[k.f];
       if (k.si) ctl.wrap.classList.toggle('hidden', !k.si(v));
+      if (k.t === 'una' && typeof k.op === 'function') {
+        // Lista dependiente: se rearma si cambian sus opciones y se limpia la
+        // elección que ya no es compatible (p. ej. al cambiar el horizonte).
+        const nuevas = k.op(v) || [];
+        const deseado = ctl.pendiente !== undefined ? ctl.pendiente : ctl.el.value;
+        if (nuevas.join('\n') !== ctl.ops.join('\n')) {
+          ctl.el.innerHTML = `<option value="">— Selecciona —</option>${nuevas.map((o) => `<option>${esc(o)}</option>`).join('')}`;
+          ctl.ops = nuevas;
+        }
+        ctl.el.value = nuevas.includes(deseado) ? deseado : '';
+        delete ctl.pendiente;
+        v = { ...v, [k.f]: ctl.el.value };
+      }
       if (k.t === 'auto') {
         const calc = k.calc(v);
         ctl.el.value = calc ?? '';

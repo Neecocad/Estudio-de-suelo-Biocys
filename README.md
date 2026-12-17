@@ -39,8 +39,16 @@ porosidad, moteados, cementación, humedad, observaciones y foto de detalle).
 Al cerrarla queda el resumen, por ejemplo **Horizonte 2 · A1 · 5–25 cm**.
 
 - La profundidad de inicio de un horizonte nuevo parte donde terminó el anterior.
-- La designación se escribe libre en mayúsculas (O, A1, A2, Bt, BC, C, R…) y
-  debe partir con O, A, E, B, C o R.
+- **Designación** (según *Especificación formulario designación horizontes
+  Santiago Solar*, guardada en `docs/`): se elige el **tipo** (Simple,
+  Transicional, Combinado), el **horizonte principal** (y el secundario en T y
+  C), el **sufijo 1** filtrado por el horizonte y el **sufijo 2** solo cuando la
+  combinación está aceptada; opcionales la discontinuidad litológica (2…), la
+  subdivisión (1…) y la reaparición ('). La designación final se arma sola
+  (p. ej. `2Btss1`, `BC`, `B/C`, `Crt`). Al cambiar el horizonte, las opciones
+  que ya no corresponden se limpian. Lo no previsto va por **«Otra
+  designación»**: exige una justificación en Observaciones y queda marcado
+  *Pendiente de revisión técnica* en la planilla.
 - **Número de horizontes** de la calicata se escribe a mano (el total del
   perfil, aunque esa persona registre solo algunos).
 - En la planilla cada horizonte es **una fila** de la hoja *Horizontes*, con el
@@ -135,7 +143,8 @@ Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas ·
 - **Texturas**: la ficha dejó la fila sin categorías; se usan las 12 clases
   texturales USDA (`js/fichas.js`, lista `textura`).
 - **Clasificación de infiltración**: Baja / Media / Rápida, a elección (la ficha
-  dice "definir clasificación"); si se definen umbrales en mm/h, se calcula sola.
+  dice "definir clasificación"). Se registra el **tiempo de infiltración en
+  segundos**; si se definen umbrales de tiempo, la clase se puede calcular sola.
 - **Unidad de humedad** del instrumento (hoy acepta 0 a 100).
 - **Raíces**: se agregó *Sin raíces* a la cantidad de raíces por horizonte, para
   no obligar a marcar diámetros cuando no hay.

@@ -37,7 +37,7 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   // Llena todo lo visible y vacío con un valor válido (primera opción, 30, «A»…).
   async function llenarVisibles(sel) {
     for (let vuelta = 0; vuelta < 4; vuelta++) {
-      await p.$$eval(`${sel} .campo:not(.hidden)`, (ws) => ws.forEach((w) => {
+      await p.$$eval(`${sel} .campo:not(.hidden):not([data-f=discontinuidad]):not([data-f=subdivision])`, (ws) => ws.forEach((w) => {
         const chips = w.querySelector('.chips');
         if (chips && !chips.querySelector('[aria-pressed="true"]')) chips.querySelector('.chip').click();
         const s = w.querySelector('select');
@@ -95,6 +95,12 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.match(await p.textContent('#errores'), /marca «Sin erosión»/);
   await elegir(campo('calicata', 'erosion'), 'Ligera (E2)');
   assert.ok(await p.locator(`${campo('calicata', 'tipo_erosion')} .chip`).count() > 1, 'tipo de erosión admite varias');
+  assert.equal(await p.locator(`${campo('calicata', 'vegetacion')} input[type=text]`).count(), 1, 'vegetación es texto libre');
+  await p.fill(`${campo('calicata', 'vegetacion')} input`, 'Espinal abierto con herbáceas');
+  await elegir(campo('calicata', 'infiltracion'), 'Evaluada (IN-M)');
+  assert.match(await p.textContent(`${campo('calicata', 'infiltracion_tiempo')} label`), /Tiempo de infiltración.*s/);
+  await p.fill(`${campo('calicata', 'infiltracion_tiempo')} input`, '45');
+  assert.equal(await p.locator(campo('calicata', 'infiltracion_tasa')).count(), 0);
   await elegir(campo('calicata', 'limitante'), 'Roca');
   await p.fill(`${campo('calicata', 'profundidad_excavada')} input`, '80');
   await elegir(campo('calicata', 'profundidad_efectiva'), 'Ligeramente profundo (D3) · 40 a 70 cm');
@@ -107,6 +113,25 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   console.log('✓ calicata guardada (sin horizontes)');
 
   // ===== Horizontes: dos personas en la misma calicata =====
+  // Designación con listas dependientes: [tipo, principal, secundario|sufijo1, sufijo2, discontinuidad, subdivisión]
+  const TIPOS_H = { S: 'Simple (S) · ej. B', T: 'Transicional (T) · ej. BC', C: 'Combinado (C) · ej. B/C' };
+  async function designar(item, [tipo, h, x, s2, disc, sub, esperado]) {
+    const f = (n) => `${item} .campo[data-f="${n}"]`;
+    await p.selectOption(`${f('tipo_horizonte')} select`, TIPOS_H[tipo]);
+    await p.selectOption(`${f('horizonte_principal')} select`, { label: (await p.$$eval(`${f('horizonte_principal')} option`, (os) => os.map((o) => o.textContent))).find((o) => o.startsWith(h + ' ·')) });
+    const elegirPor = async (campo, cod) => {
+      const ops = await p.$$eval(`${f(campo)} option`, (os) => os.map((o) => o.textContent));
+      await p.selectOption(`${f(campo)} select`, { label: cod ? ops.find((o) => o.startsWith(cod + ' ·')) : 'Sin sufijo' });
+    };
+    if (tipo === 'S') {
+      if (h !== 'R') await elegirPor('sufijo_1', x);
+      if (s2 !== undefined) await elegirPor('sufijo_2', s2);
+    } else await elegirPor('horizonte_secundario', x);
+    if (disc) await p.fill(`${f('discontinuidad')} input`, String(disc));
+    if (sub) await p.fill(`${f('subdivision')} input`, String(sub));
+    await p.selectOption(`${f('reaparicion')} select`, 'No');
+    assert.equal(await p.inputValue(`${f('designacion')} input`), esperado);
+  }
   async function registrarHorizontes(quien, texto, designaciones, desde) {
     await p.click('.selector-ficha [data-ficha="horizontes"]');
     await elegirCalicata('horizontes', 12);
@@ -117,7 +142,7 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
     for (const [i, d] of designaciones.entries()) {
       await p.click(`${ficha('horizontes')} .btn-agregar`);
       const item = `${ficha('horizontes')} details.item:nth-of-type(${i + 1})`;
-      await p.fill(`${item} .campo[data-f="designacion"] input`, d.toLowerCase());
+      await designar(item, d);
       if (i === 0) await p.fill(`${item} .campo[data-f="prof_inicio"] input`, String(desde));
       else assert.equal(await p.inputValue(`${item} .campo[data-f="prof_inicio"] input`), String(desde + i * 15), 'parte donde terminó el anterior');
       await p.fill(`${item} .campo[data-f="prof_fin"] input`, String(desde + (i + 1) * 15));
@@ -128,11 +153,11 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
     assert.equal(await p.inputValue(`${campo('horizontes', 'n_horizontes')} input`), '4', 'el número de horizontes no se calcula solo');
     await p.click('#btn-guardar');
   }
-  await registrarHorizontes(null, '', ['O', 'A1'], 0);
+  await registrarHorizontes(null, '', [['S', 'O', 'i', undefined, 0, 0, 'Oi'], ['S', 'A', '', undefined, 0, 1, 'A1']], 0);
   await p.waitForFunction(() => document.getElementById('count').textContent === '2');
-  await registrarHorizontes('Sabina Madariaga', 'sabi', ['A2', 'B'], 30);
+  await registrarHorizontes('Sabina Madariaga', 'sabi', [['T', 'B', 'C', undefined, 0, 0, 'BC'], ['S', 'B', 't', 'ss', 2, 1, '2Btss1']], 30);
   await p.waitForFunction(() => document.getElementById('count').textContent === '3');
-  console.log('✓ horizontes O, A1 y A2, B registrados por dos personas');
+  console.log('✓ horizontes Oi, A1 y BC, 2Btss1 registrados por dos personas');
 
   // ===== Humedad: la fecha de la calicata se completa sola =====
   await p.click('.selector-ficha [data-ficha="humedad"]');
@@ -197,6 +222,21 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.ok(await p.isHidden(`${campo('horizontes', 'foto_perfil')} .btn-foto`), 'foto bloqueada');
   assert.equal(await p.locator(`${ficha('horizontes')} details.item`).count(), 2);
   assert.equal(await p.inputValue(`${ficha('horizontes')} details.item:nth-of-type(2) .campo[data-f="designacion"] input`), 'A1');
+  assert.equal(await p.inputValue(`${ficha('horizontes')} details.item:nth-of-type(1) .campo[data-f="sufijo_1"] select`), 'i · Materia orgánica ligeramente descompuesta');
+  // Listas dependientes: cambiar el horizonte limpia el sufijo incompatible; «Otra designación» exige observación.
+  {
+    const it = `${ficha('horizontes')} details.item:nth-of-type(1)`;
+    await p.click(`${it} summary`);
+    await p.selectOption(`${it} .campo[data-f="horizonte_principal"] select`, 'B · Mineral subsuperficial');
+    assert.equal(await p.inputValue(`${it} .campo[data-f="sufijo_1"] select`), '', 'sufijo «i» no existe para B');
+    assert.equal(await p.locator(`${it} .campo[data-f="sufijo_1"] option`).count(), 24, '— Selecciona — + Sin sufijo + 22 de B');
+    await p.selectOption(`${it} .campo[data-f="tipo_horizonte"] select`, 'Otra designación (revisión técnica)');
+    await p.fill(`${it} .campo[data-f="otra_designacion"] input`, 'Oe');
+    await p.click('#btn-guardar');
+    assert.match(await p.textContent('#errores'), /justificación/);
+    await p.fill(`${it} .campo[data-f="observaciones"] textarea`, 'Mezcla de materia orgánica moderada y ligera');
+    assert.equal(await p.inputValue(`${it} .campo[data-f="revision_tecnica"] input`), 'Pendiente de revisión técnica');
+  }
   await p.click(`${ficha('horizontes')} details.item:nth-of-type(2) summary`);
   await p.click(`${ficha('horizontes')} details.item:nth-of-type(2) [data-accion="quitar"]`);
   await p.click('#btn-guardar');
@@ -217,8 +257,12 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.equal(cal.datos.evaluador, 'Nicolás Calderón');
   assert.match(cal.datos.foto_entorno, /^C12_\d{8}_Calicata_Entorno\.jpg$/);
   assert.equal(cal.datos.profundidad_efectiva, 'Ligeramente profundo (D3) · 40 a 70 cm');
+  assert.equal(cal.datos.vegetacion, 'Espinal abierto con herbáceas');
+  assert.equal(cal.datos.infiltracion_tiempo, 45);
   const hz = recibidas.filter((x) => x.tipo === 'horizonte');
-  assert.deepEqual(hz.map((x) => x.datos.designacion).sort(), ['A2', 'B', 'O']);
+  assert.deepEqual(hz.map((x) => x.datos.designacion).sort(), ['2Btss1', 'BC', 'Oe']);
+  assert.equal(hz.find((x) => x.datos.designacion === 'Oe').datos.revision_tecnica, 'Pendiente de revisión técnica');
+  assert.equal(hz.find((x) => x.datos.designacion === '2Btss1').datos.sufijo_2, 'ss · Superficies de fricción (slickensides)');
   assert.ok(hz.every((x) => x.datos.calicata === '12'));
   assert.equal(recibidas.filter((x) => x.tipo === 'horizontes').map((x) => x.datos.n_horizontes).join(), '4,4');
   assert.match(hz[0].fotos.foto_detalle.nombre, /^C12_\d{8}_Horizontes-.{4}_H1-/);
