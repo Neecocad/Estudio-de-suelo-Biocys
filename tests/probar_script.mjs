@@ -256,6 +256,7 @@ assert.ok(av, 'hoja Avance');
 assert.equal(hojas[0].nombre, 'Avance', 'Avance va primero');
 assert.equal(av.celda(9, 1).v, '1');
 assert.equal(av.celda(9, 1).fmt, '@');
+assert.equal(av.celda(8, 5).v, 'Número de horizontes', 'el n.º de horizontes lo cuenta la planilla');
 const f12 = av.celda(8 + 12, 4).f;
 assert.equal(f12, "=COUNTIF('Calicatas'!A2:A,$A20)");
 assert.match(av.celda(8 + 12, 6).f, /COUNTIFS\('Muestras'!A2:A,\$A20,'Muestras'!C2:C,"\*Análisis químico\*"\)/);
