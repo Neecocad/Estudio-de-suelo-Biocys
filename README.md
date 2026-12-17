@@ -50,8 +50,11 @@ Al cerrarla queda el resumen, por ejemplo **Horizonte 2 · A1 · 5–25 cm**.
   designación»**: exige una justificación en Observaciones y queda marcado
   *Pendiente de revisión técnica* en la planilla.
 - El **número de horizontes** de la calicata no se pide en la app: lo cuenta
-  la planilla (hoja *Avance*, columna *Número de horizontes*), sumando los
-  horizontes que registró cada persona.
+  la planilla (hoja *Avance*, columna *Número de horizontes*) como
+  **designaciones distintas** de esa calicata, así un horizonte descrito por dos
+  evaluadores no se cuenta dos veces. La columna *Evaluadores de horizontes*
+  dice quiénes registraron horizontes, y en *Registro horizontes* cada fila
+  trae cuántos horizontes registró ese evaluador.
 - En la planilla cada horizonte es **una fila** de la hoja *Horizontes*, con el
   código de calicata, la UH, la fecha y el evaluador repetidos para poder filtrar.
 
@@ -118,7 +121,8 @@ la etiqueta se vuelve a dibujar sobre la imagen original.
 
 ```
 Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas · Registro horizontes · Horizontes · Muestras · Humedad · Mediciones humedad · Raíces
-                                └─▶ Drive / Fotografías / Calicata NN /   y   Fotografías / Raíces / AAAAMMDD_UH /
+                                └─▶ Drive / Fotografías / Calicata NN - Evaluador / (Descripción · Horizontes · Muestras · Humedad)
+                                    y   Fotografías / Raíces / AAAAMMDD_UH /
 ```
 
 - **Instalación del script:** [`apps-script/COMO-INSTALAR.md`](apps-script/COMO-INSTALAR.md).

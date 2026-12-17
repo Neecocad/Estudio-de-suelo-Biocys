@@ -2,7 +2,7 @@
  * Estudio de suelo · Santiago Solar (Biocys) — Web App de sincronización.
  *
  * Recibe lo que envía la app del celular (botón "Sincronizar") y:
- *   1. guarda las fotografías en Drive, en  Fotografías / Calicata NN /  (o
+ *   1. guarda las fotografías en Drive, en  Fotografías / Calicata NN - Evaluador / Tipo /  (o
  *      Fotografías / Raíces / AAAAMMDD_UH /  para la ficha de raíces);
  *   2. escribe (o actualiza) una fila por registro en su hoja:
  *        Calicatas · Registro horizontes · Horizontes · Muestras · Humedad · Mediciones humedad · Raíces
@@ -44,7 +44,7 @@ const SPREADSHEET_ID = '1k1chXxp4f7sYph6sOtWFeCA55BSxOzntSQcPvPu8rDU';
 const CARPETA_BD_ID = '';
 const CARPETA_FOTOS = 'Fotografías';
 
-const VERSION_SCRIPT = 'v3';
+const VERSION_SCRIPT = 'v4';
 const TIPO_PAQUETE = 'suelo_santiago_solar';
 
 // <COLUMNAS> (generado por tools/generar_columnas.mjs desde js/fichas.js: no editar a mano)
@@ -99,7 +99,7 @@ const TIPOS = {
     hoja: "Registro horizontes",
     id: "record_id",
     fotos: ["foto_perfil"],
-    texto: ["calicata","uh","fecha","evaluador","huso","fecha_creacion","record_id","en_blanco"],
+    texto: ["calicata","uh","fecha","evaluador","horizontes_registrados","huso","fecha_creacion","record_id","en_blanco"],
     columnas: [
       ["Código de calicata","calicata"],
       ["Unidad homogénea","uh"],
@@ -108,6 +108,7 @@ const TIPOS = {
       ["Coordenada Este","utm_este"],
       ["Coordenada Norte","utm_norte"],
       ["Fotografía del perfil completo","foto_perfil"],
+      ["Horizontes en este registro","horizontes_registrados"],
       ["Huso UTM","huso"],
       ["Latitud","latitud"],
       ["Longitud","longitud"],
@@ -123,7 +124,7 @@ const TIPOS = {
     hoja: "Horizontes",
     id: "item_id",
     fotos: ["foto_detalle"],
-    texto: ["calicata","uh","fecha","evaluador","tipo_horizonte","horizonte_principal","horizonte_secundario","sufijo_1","sufijo_2","reaparicion","otra_designacion","designacion","revision_tecnica","limite","forma_limite","color_munsell","estructura","consistencia_seca","consistencia_humeda","adhesividad","plasticidad","textura","pedregosidad_sub_clase","raices_cantidad","raices_diametro","porosidad","porosidad_cantidad","porosidad_forma","moteados","moteados_color","cementacion","humedad_observable","observaciones","fecha_creacion","record_id","item_id"],
+    texto: ["calicata","uh","fecha","evaluador","tipo_horizonte","horizonte_principal","horizonte_secundario","sufijo_1","sufijo_2","reaparicion","otra_designacion","designacion","revision_tecnica","limite","forma_limite","color_munsell","estructura","consistencia_seca","consistencia_humeda","adhesividad","plasticidad","textura","pedregosidad_sub_clase","raices_cantidad","raices_diametro","porosidad","porosidad_cantidad","porosidad_forma","moteados","cementacion","humedad_observable","observaciones","fecha_creacion","record_id","item_id"],
     columnas: [
       ["Código de calicata","calicata"],
       ["Unidad homogénea","uh"],
@@ -160,7 +161,6 @@ const TIPOS = {
       ["Porosidad: cantidad","porosidad_cantidad"],
       ["Porosidad: forma","porosidad_forma"],
       ["Moteados","moteados"],
-      ["Color de moteados (Munsell)","moteados_color"],
       ["Cementación","cementacion"],
       ["Humedad observable","humedad_observable"],
       ["Observaciones","observaciones"],
@@ -598,7 +598,7 @@ function _carpetaBase() {
   return padres.next();
 }
 
-// Fotografías / Calicata 07   o   Fotografías / Raíces / 20261214_UH-07
+// Fotografías / Calicata 07 - Evaluador / Horizontes   o   Fotografías / Raíces / 20261214_UH-07
 function _carpeta(ruta) {
   let c = _subcarpeta(_carpetaBase(), CARPETA_FOTOS);
   String(ruta || 'Sin carpeta').split('/').forEach(function (parte) {
@@ -680,7 +680,7 @@ function _guardarFoto(carpeta, dataUrl, nombre, anterior) {
 // cambia AVANCE_VERSION o desde el menú «Estudio de suelo».
 
 const HOJA_AVANCE = 'Avance';
-const AVANCE_VERSION = '3';
+const AVANCE_VERSION = '4';
 const FILA_TABLA = 8;
 
 function _asegurarAvance(forzar) {
@@ -724,7 +724,7 @@ function _construirAvance(sh) {
   });
 
   const titulos = ['Calicata', 'Unidad homogénea', 'Sector', 'Descripción', 'Número de horizontes', 'Muestras análisis químico (MA)',
-    'Muestras densidad (MI)', 'Evaluaciones de humedad', 'Mediciones de humedad', 'Estado'];
+    'Muestras densidad (MI)', 'Evaluaciones de humedad', 'Mediciones de humedad', 'Estado', 'Evaluadores de horizontes'];
   sh.getRange(FILA_TABLA, 1, 1, titulos.length).setValues([titulos]).setFontWeight('bold').setWrap(true)
     .setBackground('#f6efe6').setVerticalAlignment('middle');
   sh.setFrozenRows(FILA_TABLA);
@@ -732,6 +732,9 @@ function _construirAvance(sh) {
   sh.getRange(FILA_TABLA + 1, 1, CALICATAS.length, 1).setNumberFormat('@');
   sh.getRange(FILA_TABLA + 1, 1, CALICATAS.length, 3).setValues(CALICATAS);
 
+  // Número de horizontes = designaciones DISTINTAS de la calicata: si dos
+  // evaluadores describen el mismo horizonte, no se cuenta dos veces.
+  const hz = { d: _rango('horizonte', 'designacion'), rc: _rango('horizontes', 'calicata'), re: _rango('horizontes', 'evaluador') };
   const cal = { c: _rango('calicata', 'calicata'), h: _rango('horizonte', 'calicata'), m: _rango('muestra', 'calicata'),
     mt: _rango('muestra', 'muestras'), u: _rango('humedad', 'calicata'), um: _rango('medicion_humedad', 'calicata') };
   const formulas = CALICATAS.map(function (_, i) {
@@ -739,15 +742,16 @@ function _construirAvance(sh) {
     const A = '$A' + r;
     return [
       '=COUNTIF(' + cal.c + ',' + A + ')',
-      '=COUNTIF(' + cal.h + ',' + A + ')',
+      '=COUNTUNIQUEIFS(' + hz.d + ',' + cal.h + ',' + A + ')',
       '=COUNTIFS(' + cal.m + ',' + A + ',' + cal.mt + ',"*Análisis químico*")',
       '=COUNTIFS(' + cal.m + ',' + A + ',' + cal.mt + ',"*Inalterada*")',
       '=COUNTIF(' + cal.u + ',' + A + ')',
       '=COUNTIF(' + cal.um + ',' + A + ')',
       '=IF(D' + r + '=0,"Pendiente",IF(AND(F' + r + '>0,G' + r + '>0,H' + r + '>0),"Completa","En curso"))',
+      '=IFERROR(TEXTJOIN(", ",TRUE,UNIQUE(FILTER(' + hz.re + ',' + hz.rc + '&""=' + A + '&""))),"")',
     ];
   });
-  sh.getRange(FILA_TABLA + 1, 4, CALICATAS.length, 7).setFormulas(formulas);
+  sh.getRange(FILA_TABLA + 1, 4, CALICATAS.length, 8).setFormulas(formulas);
 
   const estado = sh.getRange('J' + (FILA_TABLA + 1) + ':J' + ult);
   const reglas = [
@@ -757,6 +761,7 @@ function _construirAvance(sh) {
   });
   sh.setConditionalFormatRules(reglas);
   sh.setColumnWidths(1, 10, 120);
+  sh.setColumnWidth(11, 220);
   sh.getRange(FILA_TABLA + 1, 1, CALICATAS.length, 10).setHorizontalAlignment('center');
 }
 

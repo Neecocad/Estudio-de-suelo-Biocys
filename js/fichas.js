@@ -252,12 +252,18 @@ const fecha = (n) => ({ f: 'fecha', n, t: 'fecha', recordar: true });
 // que no esté: se escribe en mayúsculas y se guarda en la misma columna.
 export const EVALUADORES = ['Sabina Madariaga', 'Barbara Aros', 'Nicolás Calderón', 'Mauricio Lemus',
   'Cristian Morales', 'Hector Díaz'].sort((a, b) => a.localeCompare(b, 'es'));
-const evaluador = (n = 'Evaluador') => ({ f: 'evaluador', n, t: 'combo', op: EVALUADORES, otro: true,
+const evaluador = (n = 'Evaluador') => ({ f: 'evaluador', n, t: 'combo', op: EVALUADORES, otro: true, clave: true,
   otroNombre: 'Nombre (si no está en la lista)', recordar: true });
 const gps = { f: 'punto', n: 'Coordenadas', t: 'gps' };
 const observaciones = (f = 'observaciones', n = 'Observaciones generales') => ({ f, n, t: 'area', opcional: true });
 const uhDeCalicata = { f: 'uh', n: 'Unidad homogénea', t: 'auto', calc: (v) => (calicata(v.calicata) || {}).uh || '' };
 const sectorDeCalicata = { f: 'sector', n: 'Sector', t: 'auto', calc: (v) => (calicata(v.calicata) || {}).sector || '' };
+
+// Carpeta de fotos: «Calicata 03 - Nicolás Calderón / Horizontes». El
+// evaluador separa el trabajo de cada persona en la misma calicata y la
+// subcarpeta separa descripción, horizontes, muestras y humedad.
+const carpetaCalicata = (sub) => (r) =>
+  `Calicata ${String(r.calicata).padStart(2, '0')} - ${r.evaluador || 'Sin evaluador'}/${sub}`;
 
 // ======================= 1. CALICATA =======================
 const calicataFicha = {
@@ -269,7 +275,7 @@ const calicataFicha = {
   // Texto de la tarjeta en la lista y de la etiqueta de las fotos.
   resumen: (r) => `Calicata ${r.calicata} · ${r.uh}`,
   detalle: (r) => `${r.profundidad_excavada} cm excavados · ${(r.profundidad_efectiva || '').split(' ·')[0]}`,
-  carpeta: (r) => `Calicata ${String(r.calicata).padStart(2, '0')}`,
+  carpeta: carpetaCalicata('Descripción'),
   secciones: [
     {
       titulo: 'Identificación',
@@ -357,7 +363,7 @@ const horizontesFicha = {
   hoja: 'Registro horizontes',
   resumen: (r) => `Horizontes · Calicata ${r.calicata} · ${r.uh}`,
   detalle: (r) => `${(r.horizontes || []).map((h) => h.designacion || '¿?').join(', ')}`,
-  carpeta: (r) => `Calicata ${String(r.calicata).padStart(2, '0')}`,
+  carpeta: carpetaCalicata('Horizontes'),
   secciones: [
     {
       titulo: 'Identificación',
@@ -370,7 +376,10 @@ const horizontesFicha = {
         { f: 'foto_perfil', n: 'Fotografía del perfil completo', t: 'foto', etiqueta: 'Perfil completo',
           ayuda: 'Imagen frontal con todos los horizontes, con escala y código.' },
         // El número de horizontes de la calicata no se pide en la app: lo cuenta
-        // la planilla (hoja Avance, columna «Horizontes»), sumando lo de todos.
+        // la planilla (hoja Avance), sin repetir los que describieron dos personas.
+        // Aquí solo se cuenta cuántos trae este registro (de este evaluador).
+        { f: 'horizontes_registrados', n: 'Horizontes en este registro', t: 'auto',
+          calc: (v) => (v.horizontes || []).length || '' },
       ],
     },
   ],
@@ -414,8 +423,6 @@ const horizontesFicha = {
       { f: 'porosidad_cantidad', n: 'Porosidad: cantidad', t: 'una', op: L.porosidadCantidad },
       { f: 'porosidad_forma', n: 'Porosidad: forma', t: 'una', op: L.porosidadForma },
       { f: 'moteados', n: 'Moteados', t: 'una', op: L.moteados },
-      { f: 'moteados_color', n: 'Color de moteados (Munsell)', t: 'texto', may: true, ph: 'Ej.: 7.5YR 5/8',
-        si: (v) => v.moteados && v.moteados !== 'Ausentes' },
       { f: 'cementacion', n: 'Cementación', t: 'una', op: L.cementacion },
       { f: 'humedad_observable', n: 'Humedad observable', t: 'una', op: L.humedadObservable },
       { f: 'observaciones', n: 'Observaciones', t: 'area', opcional: true,
@@ -435,7 +442,7 @@ const muestraFicha = {
   hoja: 'Muestras',
   resumen: (r) => `Muestras · Calicata ${r.calicata} · ${r.uh}`,
   detalle: (r) => `${[r.codigo_ma, r.codigo_mi].filter(Boolean).join(' y ')} · ${r.profundidad_real} cm · horizonte ${r.horizonte}`,
-  carpeta: (r) => `Calicata ${String(r.calicata).padStart(2, '0')}`,
+  carpeta: carpetaCalicata('Muestras'),
   secciones: [
     {
       titulo: 'Identificación',
@@ -494,7 +501,7 @@ const humedadFicha = {
   hoja: 'Humedad',
   resumen: (r) => `Humedad · Calicata ${r.calicata} · ${r.uh}`,
   detalle: (r) => `${(r.mediciones || []).length} mediciones · ${r.dias_desde_calicata} días desde la calicata`,
-  carpeta: (r) => `Calicata ${String(r.calicata).padStart(2, '0')}`,
+  carpeta: carpetaCalicata('Humedad'),
   secciones: [
     {
       titulo: 'Identificación',

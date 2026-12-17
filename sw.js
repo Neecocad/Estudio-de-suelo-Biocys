@@ -1,6 +1,6 @@
 // Service Worker — guarda una copia de la app en el celular para que funcione sin señal.
 // Al cambiar cualquier archivo de la lista, subir CACHE (y VERSION en js/app.js).
-const CACHE = 'suelo-santiago-solar-v10';
+const CACHE = 'suelo-santiago-solar-v11';
 const ASSETS = [
   './',
   './index.html',

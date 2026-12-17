@@ -69,6 +69,7 @@ class Hoja {
   setFrozenRows() {}
   setConditionalFormatRules() {}
   setColumnWidths() {}
+  setColumnWidth() {}
   fila(r, cols) { return Object.fromEntries(cols.map(([, campo], i) => [campo, this.celda(r, i + 1).v])); }
 }
 
@@ -163,8 +164,9 @@ assert.deepEqual(hoja('Calicatas').getRange(1, 1, 1, COLUMNAS.calicata.length + 
 assert.equal(cal.length, 1);
 assert.equal(cal[0].tipo_erosion, 'Laminar, Regueros');
 assert.equal(cal[0].foto_entorno, 'C12_20261214_Calicata_Entorno.jpg');
-const carpetaCal = raiz.hijos[0].hijos.find((c) => c.nombre === 'Calicata 12');
-assert.ok(carpetaCal, 'carpeta Fotografías/Calicata 12');
+const carpetaCal = raiz.hijos[0].hijos.find((c) => c.nombre === 'Calicata 12 - NICOLÁS CALDERÓN');
+assert.ok(carpetaCal, 'carpeta Fotografías/Calicata 12 - Evaluador');
+assert.ok(carpetaCal.hijos.find((c) => c.nombre === 'Descripción'), 'subcarpeta Descripción');
 
 // Corrección: ya no hay limitante → la foto va a la papelera.
 const corregida = structuredClone(calicata);
@@ -259,6 +261,8 @@ assert.equal(av.celda(9, 1).fmt, '@');
 assert.equal(av.celda(8, 5).v, 'Número de horizontes', 'el n.º de horizontes lo cuenta la planilla');
 const f12 = av.celda(8 + 12, 4).f;
 assert.equal(f12, "=COUNTIF('Calicatas'!A2:A,$A20)");
+assert.equal(av.celda(8 + 12, 5).f, "=COUNTUNIQUEIFS('Horizontes'!O2:O,'Horizontes'!A2:A,$A20)");
+assert.match(av.celda(8 + 12, 11).f, /TEXTJOIN\(", ",TRUE,UNIQUE\(FILTER\('Registro horizontes'!D2:D,'Registro horizontes'!A2:A&""=\$A20&""\)\)\)/);
 assert.match(av.celda(8 + 12, 6).f, /COUNTIFS\('Muestras'!A2:A,\$A20,'Muestras'!C2:C,"\*Análisis químico\*"\)/);
 
 // ---------- Errores claros ----------

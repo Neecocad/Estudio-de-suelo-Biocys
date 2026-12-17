@@ -15,7 +15,7 @@ guarda las fotos en Drive.
 Celular ──▶ https://script.google.com/…/exec ──▶ Planilla: Avance · Calicatas · Registro horizontes · Horizontes · Muestras
                                               │            Humedad · Mediciones humedad · Raíces
                                               └─▶ Drive (carpeta de la planilla) / Fotografías /
-                                                     Calicata 01 … Calicata 46 /   (calicata, horizontes, muestras, humedad)
+                                                     Calicata NN - Evaluador / Descripción · Horizontes · Muestras · Humedad
                                                      Raíces / AAAAMMDD_UH /
 ```
 
@@ -80,7 +80,8 @@ Mediciones humedad y Raíces. En Avance, las 46 calicatas con estado *Pendiente*
 2. En la planilla: una fila en **Calicatas**, una en **Registro horizontes** y
    dos en **Horizontes**; las celdas
    de fotografía son enlaces. En **Avance** esa calicata pasa a *En curso*.
-3. En Drive: **Fotografías → Calicata NN** con las fotos etiquetadas.
+3. En Drive: **Fotografías → Calicata NN - Evaluador → Descripción / Horizontes /
+   Muestras / Humedad** con las fotos etiquetadas.
 4. En la app, corrige el registro de horizontes (✏️), quita un horizonte y sincroniza: la
    fila de ese horizonte desaparece y su foto va a la papelera; nada se duplica.
 5. Borra después las filas y fotos de prueba.
