@@ -7,7 +7,7 @@ import * as SYNC from './sync.js';
 import { FICHAS, FICHA, PROYECTO } from './fichas.js';
 import { Formulario, hoyLocal, uuid } from './formulario.js';
 
-const VERSION = 'v8';
+const VERSION = 'v9';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -111,22 +111,28 @@ function mostrarErrores(errores) {
 async function guardar(e) {
   e.preventDefault();
   const f = form();
-  const errores = f.validar();
+  // Lo que quedó en blanco NO impide guardar (se completa después con ✏️):
+  // solo bloquean los datos con error y lo que identifica el registro.
+  const todos = f.validar();
+  const errores = todos.filter((x) => !x.falta);
+  const enBlanco = todos.filter((x) => x.falta);
   mostrarErrores(errores);
   if (errores.length) {
     const el = errores[0].el;
     const det = el.closest('details');
     if (det) det.open = true;
     el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    toast('Faltan datos: revisa lo marcado en rojo');
+    toast('No se guardó: revisa lo marcado en rojo');
     return;
   }
+  const notaBlanco = enBlanco.length ? ` con ${enBlanco.length} ${enBlanco.length === 1 ? 'campo' : 'campos'} en blanco (complétalos con ✏️)` : '';
   const btn = $('btn-guardar');
   btn.disabled = true;
   try {
     const reg = await f.leer();
     const editando = f.editando;
     reg.record_id = editando ? editando.record_id : uuid();
+    reg.en_blanco = enBlanco.map((x) => x.campo).join('; ');
     nombresDeFotos(reg);
     if (editando) {
       // Mismo registro (mismo id local y record_id): se reemplaza y queda
@@ -140,7 +146,7 @@ async function guardar(e) {
         editado: (editando.editado || 0) + 1,
       });
       await DB.updateRegistro(reg);
-      toast('✅ Corrección guardada: sincroniza para actualizar la planilla', 4000);
+      toast(`✅ Corrección guardada${notaBlanco}: sincroniza para actualizar la planilla`, 5000);
       f.limpiar(true, datosDelDia());
       elegirFicha(activa);
       await refrescarLista();
@@ -148,7 +154,7 @@ async function guardar(e) {
     } else {
       await DB.addRegistro(reg);
       recordarDia(reg);
-      toast(`✅ ${FICHA[reg.ficha].corto} guardada`);
+      toast(`✅ ${FICHA[reg.ficha].corto} guardada${notaBlanco}`, notaBlanco ? 5000 : undefined);
       f.limpiar(true, datosDelDia());
       await refrescarLista();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -172,6 +178,7 @@ async function editar(reg) {
   f.cargar(reg);
   activa = reg.ficha;
   elegirFicha(reg.ficha);
+  f.validar(); // marca en amarillo lo que quedó en blanco
   $('aviso-edicion-texto').textContent = `${FICHA[reg.ficha].resumen(reg)} · ${reg.fecha}`;
   irA('form');
 }
@@ -243,6 +250,7 @@ async function refrescarLista() {
           ${r.sincronizado ? '<span class="tag ok">✓ Sincronizado</span>' : '<span class="tag">Pendiente</span>'}</div>
         <div class="card-sub">${esc(r.fecha)} · ${esc(r.evaluador)}</div>
         <div class="card-sub">${esc(ficha.detalle(r))}</div>
+        ${r.en_blanco ? `<div class="card-sub blanco" title="${esc(r.en_blanco)}">⚠ ${r.en_blanco.split('; ').length} en blanco · completar con ✏️</div>` : ''}
         ${!r.sincronizado && r.error_sincronizacion ? `<div class="card-sub error">Último intento: ${esc(r.error_sincronizacion)}</div>` : ''}
       </div>
       <div class="card-actions">

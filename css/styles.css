@@ -200,3 +200,8 @@ textarea { resize: vertical; }
 .mayusculas::placeholder { text-transform: none; }
 .hint.error { color: var(--peligro); font-weight: 600; }
 .otro { margin-top: 10px; }
+
+/* Campo que quedó en blanco: se pudo guardar, falta completarlo (✏️). */
+.en-blanco { border-color: #d4a017 !important; background: #fff8e1 !important; }
+.chips.en-blanco { outline: 2px dashed #d4a017; outline-offset: 3px; }
+.card-sub.blanco { color: #9a6b00; font-weight: 600; }

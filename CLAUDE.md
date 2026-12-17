@@ -38,8 +38,11 @@ se toma únicamente el listado de calicatas → UH → sector y la lista de UH.
   su ficha o de su lista de horizontes/mediciones (no mover columnas con datos),
   y después se corre `node tools/generar_columnas.mjs` para copiar las columnas
   al Apps Script.
-- **Todos los campos son obligatorios salvo observaciones** (y repeticiones 2 y
-  3 de humedad). Los condicionales (`si:`) solo se exigen si se muestran.
+- **Se puede guardar con campos en blanco** (pedido del equipo): `validar()`
+  marca `falta: true` en lo vacío y la app guarda igual, con la lista en
+  `en_blanco` (columna «Campos en blanco»). Solo bloquean: calicata, fecha,
+  punto, campos `clave: true`, errores de formato/coherencia (`valida`, rangos)
+  y el mínimo de horizontes/mediciones.
 - La pendiente (% y clase A–I) se quitó de la ficha de calicata a pedido del
   equipo (sin clinómetro es difícil de medir). Exposición y forma de pendiente siguen.
 - Elegir una opción = `<select>` (lista desplegable); solo `varias` usa botones.
@@ -48,7 +51,7 @@ se toma únicamente el listado de calicatas → UH → sector y la lista de UH.
   `fichas.js`, objeto `DESIG`) según `docs/Especificacion_designacion_horizontes.docx`;
   la designación final es automática (`designacionHorizonte`). Lo no previsto va
   por «Otra designación» + observación obligatoria + revisión técnica.
-- Vegetación es texto libre; infiltración evaluada pide **tiempo (s)**, no tasa.
+- Vegetación es texto libre; infiltración evaluada pide **tiempo (s)**, sin tasa ni clasificación.
 - Evaluador: combo con `EVALUADORES` (orden alfabético) + «Otro (especificar)»
   que guarda el texto en mayúsculas.
 - Clases automáticas según los rangos de la ficha: pedregosidad subsuperficial (DP1–DP5),

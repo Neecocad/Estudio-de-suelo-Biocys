@@ -15,7 +15,10 @@
 //   calicata (lista de calicatas) · combo (lista con búsqueda) · auto (se calcula)
 //   gps (botón «Tomar punto») · foto (cámara, con etiqueta)
 // Opciones comunes:
-//   opcional: true      → no es obligatorio (el resto sí lo es)
+//   opcional: true      → no se marca como «en blanco» si queda vacío
+//   clave: true         → no se puede guardar sin él (además de la calicata,
+//                         la fecha y el punto, que identifican el registro).
+//                         El resto puede quedar en blanco y completarse con ✏️.
 //   may: true           → se escribe en MAYÚSCULAS
 //   si: (v) => bool     → el campo solo aparece (y solo se exige) si se cumple
 //   otro: 'campo'       → al elegir una opción «Otro/Otra…» aparece ese texto
@@ -90,7 +93,6 @@ const L = {
     c('Sedimentario', 'MO-SED'), c('Metamórfico', 'MO-MET'), c('Sedimentos no consolidados', 'MO-SNC'), c('Mixto', 'MO-MIX'),
     c('Otro', 'MO-OTR'), c('No determinado', 'MO-ND')],
   infiltracion: [c('Evaluada', 'IN-M'), c('No evaluada', 'IN-NE')],
-  claseInfiltracion: ['Baja', 'Media', 'Rápida'],
   // Profundidad efectiva: se elige el rango (tabla SAG) en vez de medir los cm.
   profundidadEfectiva: ['Muy delgado (D1) · menor de 20 cm', 'Delgado (D2) · 20 a 40 cm',
     'Ligeramente profundo (D3) · 40 a 70 cm', 'Moderadamente profundo (D4) · 70 a 90 cm',
@@ -321,8 +323,6 @@ const calicataFicha = {
         // Antes «Tasa de infiltración (mm/h)»; el equipo mide el tiempo que tarda en infiltrar.
         { f: 'infiltracion_tiempo', n: 'Tiempo de infiltración', t: 'num', min: 0, max: 86400, unidad: 's',
           ayuda: 'Segundos que tarda en infiltrar el agua del ensayo.',
-          si: (v) => (v.infiltracion || '').startsWith('Evaluada') },
-        { f: 'infiltracion_clase', n: 'Clasificación de la infiltración', t: 'una', op: L.claseInfiltracion,
           si: (v) => (v.infiltracion || '').startsWith('Evaluada') },
       ],
     },
@@ -572,10 +572,10 @@ const raicesFicha = {
     {
       titulo: 'Identificación',
       campos: [
-        { f: 'codigo_individuo', n: 'Código de individuo', t: 'texto', may: true },
+        { f: 'codigo_individuo', n: 'Código de individuo', t: 'texto', may: true, clave: true },
         { f: 'codigo_evaluacion', n: 'Código de evaluación', t: 'auto',
           calc: (v) => (v.codigo_individuo && v.fecha ? `RZ-${v.fecha.replace(/-/g, '')}-${v.codigo_individuo}` : '') },
-        { f: 'uh', n: 'Unidad homogénea', t: 'combo', op: UHS },
+        { f: 'uh', n: 'Unidad homogénea', t: 'combo', op: UHS, clave: true },
         { f: 'sector', n: 'Sector', t: 'una', op: SECTORES },
         fecha('Fecha de evaluación'),
         evaluador(),
@@ -658,7 +658,7 @@ function columnasDeCampos(campos) {
 const CONTROL_REGISTRO = [
   ['Huso UTM', 'huso'], ['Latitud', 'latitud'], ['Longitud', 'longitud'], ['Precisión GPS (m)', 'precision_m'],
   ['Registrado en la app', 'fecha_creacion'], ['Sincronizado', '_sincronizado'], ['Versión app', '_version_app'],
-  ['ID registro', 'record_id'],
+  ['ID registro', 'record_id'], ['Campos en blanco', 'en_blanco'],
 ];
 const CONTROL_ITEM = [
   ['Registrado en la app', 'fecha_creacion'], ['Sincronizado', '_sincronizado'], ['Versión app', '_version_app'],

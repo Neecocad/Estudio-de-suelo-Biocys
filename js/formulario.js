@@ -139,7 +139,7 @@ class Grupo {
           } else {
             b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
           }
-          ctl.el.classList.remove('invalido');
+          ctl.el.classList.remove('invalido', 'en-blanco');
           this.form.cambio();
         });
       }
@@ -303,19 +303,27 @@ class Grupo {
       const ctl = this.ctl[k.f];
       if (ctl.wrap.classList.contains('hidden') || k.t === 'auto') continue;
       let msg = '';
+      // «falta» = quedó en blanco: se puede guardar igual y completar después
+      // con ✏️. Solo lo que identifica el registro (calicata, fecha, punto y
+      // los campos `clave`) y los datos con error impiden guardar.
+      const clave = k.clave || k.t === 'calicata' || k.f === 'fecha';
+      let falta = false;
       if (k.t === 'gps') {
         if (!this.form.punto) msg = 'falta tomar el punto';
       } else if (k.t === 'foto') {
-        if (!this.fotos[k.f] && !k.opcional) msg = 'falta la fotografía';
+        if (!this.fotos[k.f] && !k.opcional) { msg = 'falta la fotografía'; falta = true; }
       } else if (vacio(v[k.f])) {
-        if (!k.opcional) msg = k.otro && ctl.cb && ctl.cb.valor === OPCION_OTRO ? 'falta escribir el nombre' : 'falta completar';
+        if (!k.opcional) {
+          msg = k.otro && ctl.cb && ctl.cb.valor === OPCION_OTRO ? 'falta escribir el nombre' : 'falta completar';
+          falta = !clave;
+        }
       } else if (k.t === 'num') {
         msg = fueraDeRango(k, v[k.f]);
       } else if (k.t === 'fecha' && v[k.f] > hoyLocal()) msg = 'no puede ser una fecha futura';
       if (!msg && k.valida) msg = k.valida(v) || '';
       if (msg) {
-        (ctl.el || ctl.wrap).classList.add('invalido');
-        errores.push({ texto: `${prefijo}${k.n}: ${msg}`, el: ctl.wrap });
+        (ctl.el || ctl.wrap).classList.add(falta ? 'en-blanco' : 'invalido');
+        errores.push({ texto: `${prefijo}${k.n}: ${msg}`, el: ctl.wrap, falta, campo: `${prefijo}${k.n}` });
       }
     }
     return errores;
@@ -387,7 +395,7 @@ class Grupo {
     const prev = wrap.querySelector('.foto-preview');
     prev.classList.toggle('hidden', !foto);
     if (foto) prev.querySelector('img').src = foto.dataUrl;
-    el.classList.remove('invalido');
+    el.classList.remove('invalido', 'en-blanco');
     el.textContent = foto ? '📷 Cambiar fotografía' : '📷 Tomar o adjuntar fotografía';
     const bloq = !!(foto && foto.bloqueada);
     el.classList.toggle('hidden', bloq);
@@ -488,8 +496,8 @@ export class Formulario {
     this.principal.cont = principal;
     if (todos.length !== this.principal.campos.length) throw new Error('Campos mal armados en ' + f.id);
 
-    this.root.addEventListener('input', (e) => { e.target.classList.remove('invalido'); this.cambio(); });
-    this.root.addEventListener('change', (e) => { e.target.classList.remove('invalido'); this.cambio(); });
+    this.root.addEventListener('input', (e) => { e.target.classList.remove('invalido', 'en-blanco'); this.cambio(); });
+    this.root.addEventListener('change', (e) => { e.target.classList.remove('invalido', 'en-blanco'); this.cambio(); });
   }
 
   // ---------- Ítems repetibles (horizontes, mediciones) ----------
@@ -598,7 +606,7 @@ export class Formulario {
 
   // ---------- Validar y leer el registro ----------
   validar() {
-    this.root.querySelectorAll('.invalido').forEach((el) => el.classList.remove('invalido'));
+    this.root.querySelectorAll('.invalido, .en-blanco').forEach((el) => el.classList.remove('invalido', 'en-blanco'));
     this.cambio();
     const r = this.ficha.repetible;
     const extra = r ? { [r.f]: this.items.map((g) => g.valores()) } : {};
@@ -666,7 +674,7 @@ export class Formulario {
   limpiar(conFecha = true, datosDelDia = null) {
     this.editando = null;
     this.punto = null;
-    this.root.querySelectorAll('.invalido').forEach((el) => el.classList.remove('invalido'));
+    this.root.querySelectorAll('.invalido, .en-blanco').forEach((el) => el.classList.remove('invalido', 'en-blanco'));
     for (const k of this.principal.campos) {
       this.principal.fijar(k.f, k.t === 'varias' ? [] : '');
       if (k.t === 'foto') { delete this.principal.fotos[k.f]; this.principal.mostrarFoto(k.f); }

@@ -65,7 +65,12 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   // ===== Calicata =====
   await p.click('.selector-ficha [data-ficha="calicata"]');
   await p.click('#btn-guardar');
-  assert.match(await p.textContent('#errores'), /Fisiografía: falta completar/, 'la ficha vacía lista lo que falta');
+  {
+    const box = await p.textContent('#errores');
+    assert.match(box, /Código de calicata: falta completar/, 'sin calicata no se guarda');
+    assert.match(box, /falta tomar el punto/, 'sin punto no se guarda');
+    assert.doesNotMatch(box, /Fisiografía/, 'lo demás puede quedar en blanco');
+  }
   await elegirCalicata('calicata', 12);
   assert.equal(await p.inputValue(`${campo('calicata', 'uh')} input`), 'UH-07');
   // Evaluador: lista en orden alfabético, filtrable al escribir.
@@ -196,8 +201,6 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   await p.click('.selector-ficha [data-ficha="raices"]');
   // Evaluador fuera de la lista: «Otro (especificar)» + nombre en mayúsculas.
   await elegirEvaluador('raices', 'otro', 'Otro (especificar)');
-  await p.click('#btn-guardar');
-  assert.match(await p.textContent('#errores'), /falta escribir el nombre/);
   await p.fill(`${campo('raices', 'evaluador')} .otro input`, 'ana pérez');
   assert.equal(await p.inputValue(`${campo('raices', 'evaluador')} .otro input`), 'ANA PÉREZ');
   await p.fill(`${campo('raices', 'codigo_individuo')} input`, 'ind-5');
@@ -208,10 +211,13 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   await p.fill(`${campo('raices', 'anio_plantacion')} input`, '2022');
   await llenarVisibles(ficha('raices'));
   await foto(campo('raices', 'foto_individuo'));
-  await foto(campo('raices', 'foto_raices'));
+  // La foto del sistema radicular queda en blanco: igual se guarda.
   await p.click('#btn-guardar');
   await p.waitForFunction(() => document.getElementById('count').textContent === '6');
-  console.log('✓ muestras y raíces guardadas');
+  await p.click('.tab[data-view="list"]');
+  assert.match(await p.textContent('.card:has(strong:text-is("Raíces · Individuo IND-5 · UH-07")) .card-sub.blanco'), /1 en blanco/);
+  await p.click('.tab[data-view="form"]');
+  console.log('✓ muestras y raíces guardadas (raíces con un campo en blanco)');
 
   // ===== Corrección del primer registro de horizontes: punto y fotos bloqueados; se quita A1 =====
   await p.click('.tab[data-view="list"]');
@@ -270,6 +276,8 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.equal(mu.datos.codigo_mi, 'UH-07-12-MI');
   assert.ok(mu.fotos.foto_ma && mu.fotos.foto_mi);
   assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.evaluador, 'ANA PÉREZ');
+  assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.en_blanco, 'Fotografía del sistema radicular');
+  assert.equal(cal.datos.en_blanco, '');
   await p.waitForFunction(() => document.getElementById('n-pendientes').textContent === '0');
   console.log('✓ sincronizado:', JSON.stringify(porTipo));
 

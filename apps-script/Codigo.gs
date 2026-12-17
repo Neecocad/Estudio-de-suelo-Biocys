@@ -53,7 +53,7 @@ const TIPOS = {
     hoja: "Calicatas",
     id: "record_id",
     fotos: ["foto_entorno","foto_limitante"],
-    texto: ["calicata","uh","fecha","evaluador","exposicion","forma_pendiente","pedregosidad_superficial","vegetacion","erosion","tipo_erosion","modo_formacion","fisiografia","fisiografia_otra","material_origen","material_origen_otro","infiltracion","infiltracion_clase","profundidad_efectiva","limitante","limitante_otra","drenaje","huso","fecha_creacion","record_id"],
+    texto: ["calicata","uh","fecha","evaluador","exposicion","forma_pendiente","pedregosidad_superficial","vegetacion","erosion","tipo_erosion","modo_formacion","fisiografia","fisiografia_otra","material_origen","material_origen_otro","infiltracion","profundidad_efectiva","limitante","limitante_otra","drenaje","huso","fecha_creacion","record_id","en_blanco"],
     columnas: [
       ["Código de calicata","calicata"],
       ["Unidad homogénea","uh"],
@@ -78,7 +78,6 @@ const TIPOS = {
       ["Material de origen (especificar)","material_origen_otro"],
       ["Infiltración","infiltracion"],
       ["Tiempo de infiltración (s)","infiltracion_tiempo"],
-      ["Clasificación de la infiltración","infiltracion_clase"],
       ["Profundidad excavada (cm)","profundidad_excavada"],
       ["Profundidad efectiva","profundidad_efectiva"],
       ["Limitante","limitante"],
@@ -93,13 +92,14 @@ const TIPOS = {
       ["Sincronizado","_sincronizado"],
       ["Versión app","_version_app"],
       ["ID registro","record_id"],
+      ["Campos en blanco","en_blanco"],
     ],
   },
   horizontes: {
     hoja: "Registro horizontes",
     id: "record_id",
     fotos: ["foto_perfil"],
-    texto: ["calicata","uh","fecha","evaluador","huso","fecha_creacion","record_id"],
+    texto: ["calicata","uh","fecha","evaluador","huso","fecha_creacion","record_id","en_blanco"],
     columnas: [
       ["Código de calicata","calicata"],
       ["Unidad homogénea","uh"],
@@ -117,6 +117,7 @@ const TIPOS = {
       ["Sincronizado","_sincronizado"],
       ["Versión app","_version_app"],
       ["ID registro","record_id"],
+      ["Campos en blanco","en_blanco"],
     ],
   },
   horizonte: {
@@ -176,7 +177,7 @@ const TIPOS = {
     hoja: "Muestras",
     id: "record_id",
     fotos: ["foto_ma","foto_mi"],
-    texto: ["calicata","uh","muestras","codigo_ma","codigo_mi","fecha","hora","evaluador","limitante","limitante_otra","en_limite","horizonte","observaciones","huso","fecha_creacion","record_id"],
+    texto: ["calicata","uh","muestras","codigo_ma","codigo_mi","fecha","hora","evaluador","limitante","limitante_otra","en_limite","horizonte","observaciones","huso","fecha_creacion","record_id","en_blanco"],
     columnas: [
       ["Código de calicata","calicata"],
       ["Unidad homogénea","uh"],
@@ -204,13 +205,14 @@ const TIPOS = {
       ["Sincronizado","_sincronizado"],
       ["Versión app","_version_app"],
       ["ID registro","record_id"],
+      ["Campos en blanco","en_blanco"],
     ],
   },
   humedad: {
     hoja: "Humedad",
     id: "record_id",
     fotos: [],
-    texto: ["calicata","uh","sector","fecha","evaluador","fecha_calicata","humedad_superficial","observaciones","huso","fecha_creacion","record_id"],
+    texto: ["calicata","uh","sector","fecha","evaluador","fecha_calicata","humedad_superficial","observaciones","huso","fecha_creacion","record_id","en_blanco"],
     columnas: [
       ["Código de calicata","calicata"],
       ["Unidad homogénea","uh"],
@@ -232,6 +234,7 @@ const TIPOS = {
       ["Sincronizado","_sincronizado"],
       ["Versión app","_version_app"],
       ["ID registro","record_id"],
+      ["Campos en blanco","en_blanco"],
     ],
   },
   medicion_humedad: {
@@ -267,7 +270,7 @@ const TIPOS = {
     hoja: "Raíces",
     id: "record_id",
     fotos: ["foto_individuo","foto_raices"],
-    texto: ["codigo_individuo","codigo_evaluacion","uh","sector","fecha","evaluador","especie","categoria_altura","vitalidad","raiz_principal","continuidad","presencia_raices","diametro_raices","cantidad_raices","observaciones","huso","fecha_creacion","record_id"],
+    texto: ["codigo_individuo","codigo_evaluacion","uh","sector","fecha","evaluador","especie","categoria_altura","vitalidad","raiz_principal","continuidad","presencia_raices","diametro_raices","cantidad_raices","observaciones","huso","fecha_creacion","record_id","en_blanco"],
     columnas: [
       ["Código de individuo","codigo_individuo"],
       ["Código de evaluación","codigo_evaluacion"],
@@ -303,6 +306,7 @@ const TIPOS = {
       ["Sincronizado","_sincronizado"],
       ["Versión app","_version_app"],
       ["ID registro","record_id"],
+      ["Campos en blanco","en_blanco"],
     ],
   },
 };

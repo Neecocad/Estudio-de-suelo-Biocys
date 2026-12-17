@@ -71,10 +71,17 @@ Las mediciones de humedad funcionan igual (hoja *Mediciones humedad*).
 
 ### Reglas del formulario
 
-- **Todo es obligatorio salvo las observaciones** (y las repeticiones 2 y 3 de
-  humedad). Si falta algo, no se guarda: se marca en rojo y se lista arriba del
-  botón Guardar. Los campos que dependen de otro (p. ej. *foto de la limitante*
-  solo si hay limitante) aparecen y se exigen solo cuando corresponde.
+- **Se puede guardar con campos en blanco** para completarlos después con ✏️.
+  Al guardar se avisa cuántos quedaron en blanco; la tarjeta muestra
+  «⚠ N en blanco» y la planilla tiene la columna *Campos en blanco*. Al
+  corregir, lo que falta aparece marcado en amarillo.
+- **Sí impiden guardar:** el código de calicata (en raíces, el código de
+  individuo y la UH), la fecha y el punto GPS, que identifican el registro y
+  nombran las fotos; los datos con error (fuera de rango, fin de horizonte
+  menor que el inicio, tipo de erosión que no cuadra, «Otra designación» sin
+  justificación), y en Horizontes/Humedad al menos un horizonte/medición.
+  Los campos que dependen de otro (p. ej. *foto de la limitante*) solo aparecen
+  cuando corresponde.
 - **Tipo de erosión** está siempre visible, entre *Erosión* y *Modo de
   formación*. Con erosión *No aparente (E1)* se marca *Sin erosión*.
 - **Elegir una opción = lista desplegable.** Solo donde se puede marcar más
@@ -142,9 +149,8 @@ Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas ·
   la URL `/exec` (y el ID de la planilla) para dejarlos fijos en `js/sync.js`.
 - **Texturas**: la ficha dejó la fila sin categorías; se usan las 12 clases
   texturales USDA (`js/fichas.js`, lista `textura`).
-- **Clasificación de infiltración**: Baja / Media / Rápida, a elección (la ficha
-  dice "definir clasificación"). Se registra el **tiempo de infiltración en
-  segundos**; si se definen umbrales de tiempo, la clase se puede calcular sola.
+- **Infiltración**: se registra solo el **tiempo de infiltración en segundos**
+  (la clasificación Baja / Media / Rápida se quitó a pedido del equipo).
 - **Unidad de humedad** del instrumento (hoy acepta 0 a 100).
 - **Raíces**: se agregó *Sin raíces* a la cantidad de raíces por horizonte, para
   no obligar a marcar diámetros cuando no hay.
