@@ -263,6 +263,7 @@ const f12 = av.celda(8 + 12, 4).f;
 assert.equal(f12, "=COUNTIF('Calicatas'!A2:A,$A20)");
 assert.equal(av.celda(8 + 12, 5).f, "=COUNTUNIQUEIFS('Horizontes'!O2:O,'Horizontes'!A2:A,$A20)");
 assert.match(av.celda(8 + 12, 11).f, /TEXTJOIN\(", ",TRUE,UNIQUE\(FILTER\('Registro horizontes'!D2:D,'Registro horizontes'!A2:A&""=\$A20&""\)\)\)/);
+assert.match(av.celda(8 + 12, 12).f, /^=COUNTIFS\('Registro horizontes'!A2:A,\$A20,'Registro horizontes'!G2:G,"<>"\)$/);
 assert.match(av.celda(8 + 12, 6).f, /COUNTIFS\('Muestras'!A2:A,\$A20,'Muestras'!C2:C,"\*Análisis químico\*"\)/);
 
 // ---------- Errores claros ----------

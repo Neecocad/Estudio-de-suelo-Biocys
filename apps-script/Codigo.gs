@@ -44,7 +44,7 @@ const SPREADSHEET_ID = '1k1chXxp4f7sYph6sOtWFeCA55BSxOzntSQcPvPu8rDU';
 const CARPETA_BD_ID = '';
 const CARPETA_FOTOS = 'Fotografías';
 
-const VERSION_SCRIPT = 'v4';
+const VERSION_SCRIPT = 'v5';
 const TIPO_PAQUETE = 'suelo_santiago_solar';
 
 // <COLUMNAS> (generado por tools/generar_columnas.mjs desde js/fichas.js: no editar a mano)
@@ -680,7 +680,7 @@ function _guardarFoto(carpeta, dataUrl, nombre, anterior) {
 // cambia AVANCE_VERSION o desde el menú «Estudio de suelo».
 
 const HOJA_AVANCE = 'Avance';
-const AVANCE_VERSION = '4';
+const AVANCE_VERSION = '5';
 const FILA_TABLA = 8;
 
 function _asegurarAvance(forzar) {
@@ -724,7 +724,8 @@ function _construirAvance(sh) {
   });
 
   const titulos = ['Calicata', 'Unidad homogénea', 'Sector', 'Descripción', 'Número de horizontes', 'Muestras análisis químico (MA)',
-    'Muestras densidad (MI)', 'Evaluaciones de humedad', 'Mediciones de humedad', 'Estado', 'Evaluadores de horizontes'];
+    'Muestras densidad (MI)', 'Evaluaciones de humedad', 'Mediciones de humedad', 'Estado', 'Evaluadores de horizontes',
+    'Fotos del perfil completo'];
   sh.getRange(FILA_TABLA, 1, 1, titulos.length).setValues([titulos]).setFontWeight('bold').setWrap(true)
     .setBackground('#f6efe6').setVerticalAlignment('middle');
   sh.setFrozenRows(FILA_TABLA);
@@ -734,7 +735,8 @@ function _construirAvance(sh) {
 
   // Número de horizontes = designaciones DISTINTAS de la calicata: si dos
   // evaluadores describen el mismo horizonte, no se cuenta dos veces.
-  const hz = { d: _rango('horizonte', 'designacion'), rc: _rango('horizontes', 'calicata'), re: _rango('horizontes', 'evaluador') };
+  const hz = { d: _rango('horizonte', 'designacion'), rc: _rango('horizontes', 'calicata'), re: _rango('horizontes', 'evaluador'),
+    fp: _rango('horizontes', 'foto_perfil') };
   const cal = { c: _rango('calicata', 'calicata'), h: _rango('horizonte', 'calicata'), m: _rango('muestra', 'calicata'),
     mt: _rango('muestra', 'muestras'), u: _rango('humedad', 'calicata'), um: _rango('medicion_humedad', 'calicata') };
   const formulas = CALICATAS.map(function (_, i) {
@@ -749,9 +751,11 @@ function _construirAvance(sh) {
       '=COUNTIF(' + cal.um + ',' + A + ')',
       '=IF(D' + r + '=0,"Pendiente",IF(AND(F' + r + '>0,G' + r + '>0,H' + r + '>0),"Completa","En curso"))',
       '=IFERROR(TEXTJOIN(", ",TRUE,UNIQUE(FILTER(' + hz.re + ',' + hz.rc + '&""=' + A + '&""))),"")',
+      // La foto del perfil es opcional en cada registro: 0 = nadie la tomó.
+      '=COUNTIFS(' + hz.rc + ',' + A + ',' + hz.fp + ',"<>")',
     ];
   });
-  sh.getRange(FILA_TABLA + 1, 4, CALICATAS.length, 8).setFormulas(formulas);
+  sh.getRange(FILA_TABLA + 1, 4, CALICATAS.length, 9).setFormulas(formulas);
 
   const estado = sh.getRange('J' + (FILA_TABLA + 1) + ':J' + ult);
   const reglas = [
@@ -762,6 +766,7 @@ function _construirAvance(sh) {
   sh.setConditionalFormatRules(reglas);
   sh.setColumnWidths(1, 10, 120);
   sh.setColumnWidth(11, 220);
+  sh.setColumnWidth(12, 120);
   sh.getRange(FILA_TABLA + 1, 1, CALICATAS.length, 10).setHorizontalAlignment('center');
 }
 

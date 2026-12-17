@@ -55,6 +55,10 @@ Al cerrarla queda el resumen, por ejemplo **Horizonte 2 · A1 · 5–25 cm**.
   evaluadores no se cuenta dos veces. La columna *Evaluadores de horizontes*
   dice quiénes registraron horizontes, y en *Registro horizontes* cada fila
   trae cuántos horizontes registró ese evaluador.
+- La **foto del perfil completo** es **opcional** en la pestaña Horizontes:
+  si dos evaluadores trabajan a la vez, basta con que uno la tome. La columna
+  *Fotos del perfil completo* de *Avance* cuenta cuántas hay por calicata
+  (0 = falta tomarla; 2 = se tomó dos veces).
 - En la planilla cada horizonte es **una fila** de la hoja *Horizontes*, con el
   código de calicata, la UH, la fecha y el evaluador repetidos para poder filtrar.
 

@@ -24,6 +24,8 @@ Cinco fichas, cada una con punto GPS (UTM 19S) y fotos etiquetadas:
    los evaluadores; cada registro trae `horizontes_registrados`.
    Fotos en `Calicata NN - Evaluador/<Descripción|Horizontes|Muestras|Humedad>`;
    el evaluador es obligatorio porque va en el nombre de la carpeta.
+   La foto del perfil completo es opcional (dos evaluadores pueden trabajar a
+   la vez); Avance cuenta las fotos del perfil por calicata.
 3. **Muestras**: un registro por toma; se marcan MA y/o MI, extracción común,
    un código y una foto por muestra.
 4. **Humedad**: una evaluación por calicata + **mediciones por profundidad** que

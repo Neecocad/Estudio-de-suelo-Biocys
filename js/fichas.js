@@ -373,8 +373,10 @@ const horizontesFicha = {
         fecha('Fecha de evaluación'),
         evaluador(),
         gps,
-        { f: 'foto_perfil', n: 'Fotografía del perfil completo', t: 'foto', etiqueta: 'Perfil completo',
-          ayuda: 'Imagen frontal con todos los horizontes, con escala y código.' },
+        // Opcional: si dos evaluadores trabajan a la vez, basta con que uno la
+        // tome. La hoja Avance cuenta cuántas hay por calicata (0 = falta).
+        { f: 'foto_perfil', n: 'Fotografía del perfil completo', t: 'foto', etiqueta: 'Perfil completo', opcional: true,
+          ayuda: 'Imagen frontal con todos los horizontes, con escala y código. Basta una por calicata: si otro evaluador ya la tomó, puedes omitirla.' },
         // El número de horizontes de la calicata no se pide en la app: lo cuenta
         // la planilla (hoja Avance), sin repetir los que describieron dos personas.
         // Aquí solo se cuenta cuántos trae este registro (de este evaluador).

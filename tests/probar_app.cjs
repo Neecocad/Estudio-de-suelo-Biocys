@@ -143,7 +143,8 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
     assert.equal(await p.inputValue(`${campo('horizontes', 'uh')} input`), 'UH-07');
     if (quien) await elegirEvaluador('horizontes', texto, quien);
     assert.equal(await p.locator(campo('horizontes', 'n_horizontes')).count(), 0, 'el n.º de horizontes lo cuenta la planilla');
-    await foto(campo('horizontes', 'foto_perfil'));
+    // El segundo evaluador no toma la foto del perfil (opcional): igual se guarda.
+    if (!quien) await foto(campo('horizontes', 'foto_perfil'));
     for (const [i, d] of designaciones.entries()) {
       await p.click(`${ficha('horizontes')} .btn-agregar`);
       const item = `${ficha('horizontes')} details.item:nth-of-type(${i + 1})`;
@@ -267,6 +268,9 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   const regsHz = recibidas.filter((x) => x.tipo === 'horizontes');
   assert.deepEqual(regsHz.map((x) => x.carpeta).sort(), ['Calicata 12 - Nicolás Calderón/Horizontes', 'Calicata 12 - Sabina Madariaga/Horizontes']);
   assert.deepEqual(regsHz.map((x) => x.datos.horizontes_registrados).map(Number).sort(), [1, 2], 'cuántos horizontes trae cada evaluador');
+  const sabina = regsHz.find((x) => x.datos.evaluador === 'Sabina Madariaga');
+  assert.equal(sabina.datos.foto_perfil || '', '', 'foto del perfil omitida');
+  assert.equal(sabina.datos.en_blanco, '', 'una foto opcional no cuenta como en blanco');
   assert.ok(recibidas.filter((x) => x.tipo === 'horizonte').every((x) => !('moteados_color' in x.datos)), 'sin color de moteados');
   assert.equal(cal.datos.evaluador, 'Nicolás Calderón');
   assert.match(cal.datos.foto_entorno, /^C12_\d{8}_Calicata_Entorno\.jpg$/);
