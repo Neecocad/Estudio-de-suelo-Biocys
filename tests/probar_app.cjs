@@ -42,9 +42,9 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
         if (chips && !chips.querySelector('[aria-pressed="true"]')) chips.querySelector('.chip').click();
         const s = w.querySelector('select');
         if (s && !s.value) { s.selectedIndex = 1; s.dispatchEvent(new Event('change', { bubbles: true })); }
-        const i = w.querySelector('input[type=number]');
+        const i = w.querySelector('input.numero');
         if (i && i.value === '') { i.value = '30'; i.dispatchEvent(new Event('input', { bubbles: true })); }
-        const t = w.querySelector('input[type=text]:not([readonly]):not([role=combobox])');
+        const t = w.querySelector('input[type=text]:not(.numero):not([readonly]):not([role=combobox])');
         if (t && !t.value && !t.closest('.oculto')) { t.value = 'A'; t.dispatchEvent(new Event('input', { bubbles: true })); }
       }));
       await p.waitForTimeout(100);
@@ -87,6 +87,8 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   // Porcentajes: entre 0 y 100.
   await p.fill(`${campo('calicata', 'cobertura_vegetal')} input`, '150');
   assert.match(await p.textContent(`${campo('calicata', 'cobertura_vegetal')} .hint.error`), /entre 0 y 100/);
+  await p.fill(`${campo('calicata', 'cobertura_vegetal')} input`, '40,5');
+  assert.match(await p.textContent(`${campo('calicata', 'cobertura_vegetal')} .hint.error`), /número entero/, 'porcentajes enteros');
   await p.fill(`${campo('calicata', 'cobertura_vegetal')} input`, '40');
   assert.ok(await p.isHidden(`${campo('calicata', 'cobertura_vegetal')} .hint.error`));
   // Elegir una opción = lista desplegable; varias = botones.
@@ -107,7 +109,8 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   await p.fill(`${campo('calicata', 'infiltracion_tiempo')} input`, '45');
   assert.equal(await p.locator(campo('calicata', 'infiltracion_tasa')).count(), 0);
   await elegir(campo('calicata', 'limitante'), 'Roca');
-  await p.fill(`${campo('calicata', 'profundidad_excavada')} input`, '80');
+  await p.fill(`${campo('calicata', 'profundidad_excavada')} input`, '80.5');
+  assert.equal(await p.inputValue(`${campo('calicata', 'profundidad_excavada')} input`), '80,5', 'el punto se cambia por coma');
   await elegir(campo('calicata', 'profundidad_efectiva'), 'Ligeramente profundo (D3) · 40 a 70 cm');
   await elegir(campo('calicata', 'fisiografia'), 'Otra / planicie (FI-OTR)');
   assert.ok(await p.isVisible(campo('calicata', 'fisiografia_otra')));
@@ -151,7 +154,7 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
       await designar(item, d);
       if (i === 0) await p.fill(`${item} .campo[data-f="prof_inicio"] input`, String(desde));
       else assert.equal(await p.inputValue(`${item} .campo[data-f="prof_inicio"] input`), String(desde + i * 15), 'parte donde terminó el anterior');
-      await p.fill(`${item} .campo[data-f="prof_fin"] input`, String(desde + (i + 1) * 15));
+      await p.fill(`${item} .campo[data-f="prof_fin"] input`, String(desde + (i + 1) * 15 + (desde && i ? 0.5 : 0)).replace('.', ','));
       await llenarVisibles(item);
       await foto(`${item} .campo[data-f="foto_detalle"]`);
     }
@@ -276,12 +279,15 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.match(cal.datos.foto_entorno, /^C12_\d{8}_Calicata_Entorno\.jpg$/);
   assert.equal(cal.datos.profundidad_efectiva, 'Ligeramente profundo (D3) · 40 a 70 cm');
   assert.equal(cal.datos.vegetacion, 'Espinal abierto con herbáceas');
+  assert.equal(cal.datos.profundidad_excavada, 80.5, 'decimal con coma llega como número');
   assert.equal(cal.datos.infiltracion_tiempo, 45);
   const hz = recibidas.filter((x) => x.tipo === 'horizonte');
   assert.deepEqual(hz.map((x) => x.datos.designacion).sort(), ['2Btss1', 'BC', 'Oe']);
   assert.equal(hz.find((x) => x.datos.designacion === 'Oe').datos.revision_tecnica, 'Pendiente de revisión técnica');
   assert.equal(hz.find((x) => x.datos.designacion === '2Btss1').datos.sufijo_2, 'ss · Superficies de fricción (slickensides)');
   assert.ok(hz.every((x) => x.datos.calicata === '12'));
+  assert.equal(hz.find((x) => x.datos.designacion === '2Btss1').datos.prof_fin, 60.5, 'profundidad con coma decimal');
+  assert.match(hz.find((x) => x.datos.designacion === '2Btss1').fotos.foto_detalle.nombre, /\.jpg$/);
   assert.match(hz[0].fotos.foto_detalle.nombre, /^C12_\d{8}_Horizontes-.{4}_H1-/);
   const mu = recibidas.find((x) => x.tipo === 'muestra');
   assert.equal(mu.datos.codigo_mi, 'UH-07-12-MI');

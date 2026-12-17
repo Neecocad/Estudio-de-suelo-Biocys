@@ -96,8 +96,11 @@ Las mediciones de humedad funcionan igual (hoja *Mediciones humedad*).
   de una (p. ej. *tipo de erosión*, *muestras tomadas*) se usan botones.
 - **Profundidad efectiva** se elige de la lista de rangos (D1 menor de 20 cm …
   D5 mayor de 90 cm, D6 muy profundo).
-- **Porcentajes** (cobertura vegetal, afloramiento rocoso, pedregosidad) solo
-  entre 0 y 100: si no, aparece el aviso en rojo y no se guarda.
+- **Porcentajes** (cobertura vegetal, afloramiento rocoso, pedregosidad):
+  **números enteros** entre 0 y 100; si no, aviso en rojo y no se guarda.
+- **Decimales con coma** (p. ej. profundidad de inicio y término `15,5`):
+  todas las medidas aceptan coma decimal; si se escribe un punto, se cambia
+  solo por coma. A la planilla llegan como número.
 - **Evaluador**: lista en orden alfabético (Barbara Aros, Cristian Morales,
   Hector Díaz, Mauricio Lemus, Nicolás Calderón, Sabina Madariaga) que se filtra
   al escribir; *Otro (especificar)* permite escribir otro nombre (queda en mayúsculas).

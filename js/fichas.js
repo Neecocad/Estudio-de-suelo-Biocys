@@ -73,8 +73,11 @@ function diasEntre(desde, hasta) {
 }
 
 // ---------- Listas ----------
-const PORCENTAJE = { t: 'num', min: 0, max: 100, unidad: '%' };
+// Porcentajes: enteros de 0 a 100. Medidas: aceptan decimales con coma.
+const PORCENTAJE = { t: 'num', min: 0, max: 100, unidad: '%', entero: true };
 const CM = { t: 'num', min: 0, max: 1000, unidad: 'cm' };
+// Número con coma decimal para resúmenes y etiquetas de fotos (15.5 → «15,5»).
+const dec = (x, vacio = '—') => (x === '' || x === null || x === undefined ? vacio : String(x).replace('.', ','));
 
 const L = {
   exposicion: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'],
@@ -394,11 +397,11 @@ const horizontesFicha = {
     item: 'Horizonte',
     agregar: '➕ Agregar horizonte',
     min: 1,
-    resumen: (h) => `${h.designacion || '¿?'} · ${h.prof_inicio ?? '?'}–${h.prof_fin ?? '?'} cm`,
+    resumen: (h) => `${h.designacion || '¿?'} · ${dec(h.prof_inicio, '?')}–${dec(h.prof_fin, '?')} cm`,
     // Al agregar uno nuevo, parte donde terminó el anterior.
     // El primero queda vacío: puede ser el A2 si otra persona ya registró O y A1.
     nuevo: (anterior) => (anterior && anterior.prof_fin !== '' ? { prof_inicio: anterior.prof_fin } : {}),
-    etiqueta: (h) => `Horizonte ${h.designacion || '—'} · ${h.prof_inicio ?? '—'}–${h.prof_fin ?? '—'} cm`,
+    etiqueta: (h) => `Horizonte ${h.designacion || '—'} · ${dec(h.prof_inicio)}–${dec(h.prof_fin)} cm`,
     campos: [
       ...camposDesignacion,
       { f: 'prof_inicio', n: 'Profundidad de inicio', ...CM },
@@ -539,9 +542,9 @@ const humedadFicha = {
     item: 'Medición',
     agregar: '➕ Agregar medición',
     min: 1,
-    resumen: (m) => `${m.profundidad ?? '?'} cm · ${m.horizonte || '¿?'} · ${m.realizada && m.realizada.startsWith('Sí') ? `promedio ${m.promedio}` : 'sin medición'}`,
+    resumen: (m) => `${dec(m.profundidad, '?')} cm · ${m.horizonte || '¿?'} · ${m.realizada && m.realizada.startsWith('Sí') ? `promedio ${dec(m.promedio)}` : 'sin medición'}`,
     nuevo: () => ({}),
-    etiqueta: (m) => `Humedad a ${m.profundidad ?? '—'} cm · horizonte ${m.horizonte || '—'}`,
+    etiqueta: (m) => `Humedad a ${dec(m.profundidad)} cm · horizonte ${m.horizonte || '—'}`,
     campos: [
       { f: 'profundidad', n: 'Profundidad real', ...CM },
       { f: 'horizonte', n: 'Horizonte asociado', t: 'texto', may: true, ph: 'Ej.: A1',

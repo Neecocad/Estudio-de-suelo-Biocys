@@ -33,6 +33,12 @@ export function uuid() {
 
 export const OPCION_OTRO = 'Otro (especificar)';
 
+// «12,5» o «12.5» → 12.5 ; texto que no es un número → NaN (se avisa al validar).
+function aNumero(texto) {
+  const t = String(texto).replace(/\s/g, '').replace(',', '.');
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+}
+
 // Mensaje si un número está fuera de su rango (o '' si está bien o vacío).
 function fueraDeRango(k, x) {
   if (x === '' || x === undefined || x === null) return '';
@@ -166,8 +172,10 @@ class Grupo {
       else if (k.t === 'fecha') control = `<input type="date" id="${id}" max="${hoyLocal()}" />`;
       else if (k.t === 'hora') control = `<input type="time" id="${id}" />`;
       else if (k.t === 'num') {
-        control = `<input type="number" id="${id}" inputmode="${k.entero ? 'numeric' : 'decimal'}" step="${k.step || 'any'}"
-          ${k.min !== undefined ? `min="${k.min}"` : ''} ${k.max !== undefined ? `max="${k.max}"` : ''} />`;
+        // Texto con teclado numérico (no type=number): así se acepta la coma
+        // decimal («12,5») en cualquier celular; valor() la convierte a número.
+        control = `<input type="text" id="${id}" class="numero" inputmode="${k.entero ? 'numeric' : 'decimal'}"
+          autocomplete="off" placeholder="${k.entero ? '' : 'Ej.: 12,5'}" />`;
       } else if (k.t === 'auto') control = `<input type="text" id="${id}" readonly tabindex="-1" placeholder="Se calcula solo" />`;
       else control = `<input type="text" id="${id}" placeholder="${esc(k.ph || '')}" class="${k.may ? 'mayusculas' : ''}" />`;
       wrap.innerHTML = `<label for="${id}">${esc(k.n)}${unidad}${opc}${auto}</label>${control}${ayuda}`;
@@ -181,6 +189,14 @@ class Grupo {
       }
     }
     if (k.t === 'num') {
+      // Solo dígitos y una coma; el punto se cambia por coma. En los enteros
+      // (porcentajes) la coma se deja para avisar «debe ser un número entero»
+      // en vez de convertir 40,5 en 405 sin que se note.
+      ctl.el.addEventListener('input', () => {
+        const antes = ctl.el.value;
+        const t = antes.replace(/\./g, ',').replace(/[^0-9,-]/g, '').replace(/,(?=.*,)/g, '');
+        if (t !== antes) ctl.el.value = t;
+      });
       // Fuera de rango se avisa al escribir, no recién al guardar.
       ctl.rangoEl = document.createElement('p');
       ctl.rangoEl.className = 'hint error hidden';
@@ -209,7 +225,7 @@ class Grupo {
     }
     if (k.t === 'varias') return [...el.querySelectorAll('.chip[aria-pressed="true"]')].map((b) => b.dataset.valor);
     const v = el.value.trim();
-    if (k.t === 'num') return v === '' ? '' : Number(v);
+    if (k.t === 'num') return v === '' ? '' : aNumero(v);
     return v;
   }
 
@@ -232,6 +248,8 @@ class Grupo {
     } else if (k.t === 'varias') {
       const set = new Set(Array.isArray(v) ? v : []);
       el.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(set.has(b.dataset.valor))));
+    } else if (k.t === 'num') {
+      el.value = v === '' || v === null || v === undefined ? '' : String(v).replace('.', ',');
     } else if (k.t !== 'gps' && k.t !== 'foto') el.value = v ?? '';
   }
 

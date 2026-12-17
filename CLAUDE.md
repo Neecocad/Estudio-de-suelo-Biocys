@@ -52,7 +52,9 @@ se toma únicamente el listado de calicatas → UH → sector y la lista de UH.
 - La pendiente (% y clase A–I) se quitó de la ficha de calicata a pedido del
   equipo (sin clinómetro es difícil de medir). Exposición y forma de pendiente siguen.
 - Elegir una opción = `<select>` (lista desplegable); solo `varias` usa botones.
-  Profundidad efectiva es una lista de rangos (D1–D6). Porcentajes 0–100.
+  Profundidad efectiva es una lista de rangos (D1–D6). Porcentajes: enteros 0–100.
+- Números: `<input type=text inputmode=decimal>` (no type=number) para aceptar
+  **coma decimal**; `aNumero()` la convierte y se guarda como número.
 - Designación de horizontes: listas dependientes (`op` como función en
   `fichas.js`, objeto `DESIG`) según `docs/Especificacion_designacion_horizontes.docx`;
   la designación final es automática (`designacionHorizonte`). Lo no previsto va
