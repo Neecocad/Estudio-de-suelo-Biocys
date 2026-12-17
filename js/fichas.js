@@ -17,7 +17,7 @@
 // Opciones comunes:
 //   opcional: true      → no se marca como «en blanco» si queda vacío
 //   clave: true         → no se puede guardar sin él (además de la calicata,
-//                         la fecha y el punto, que identifican el registro).
+//                         la fecha, el punto y las fotos, que identifican el registro).
 //                         El resto puede quedar en blanco y completarse con ✏️.
 //   may: true           → se escribe en MAYÚSCULAS
 //   si: (v) => bool     → el campo solo aparece (y solo se exige) si se cumple
@@ -356,7 +356,7 @@ const horizontesFicha = {
   icono: '🟫',
   hoja: 'Registro horizontes',
   resumen: (r) => `Horizontes · Calicata ${r.calicata} · ${r.uh}`,
-  detalle: (r) => `${(r.horizontes || []).map((h) => h.designacion).join(', ')} · de ${r.n_horizontes} en la calicata`,
+  detalle: (r) => `${(r.horizontes || []).map((h) => h.designacion || '¿?').join(', ')}`,
   carpeta: (r) => `Calicata ${String(r.calicata).padStart(2, '0')}`,
   secciones: [
     {
@@ -369,8 +369,8 @@ const horizontesFicha = {
         gps,
         { f: 'foto_perfil', n: 'Fotografía del perfil completo', t: 'foto', etiqueta: 'Perfil completo',
           ayuda: 'Imagen frontal con todos los horizontes, con escala y código.' },
-        { f: 'n_horizontes', n: 'Número de horizontes de la calicata', t: 'num', min: 1, max: 20, step: 1, entero: true,
-          ayuda: 'Total de capas diferenciadas en el perfil (aunque aquí registres solo algunas).' },
+        // El número de horizontes de la calicata no se pide en la app: lo cuenta
+        // la planilla (hoja Avance, columna «Horizontes»), sumando lo de todos.
       ],
     },
   ],

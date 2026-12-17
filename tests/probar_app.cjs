@@ -142,7 +142,7 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
     await elegirCalicata('horizontes', 12);
     assert.equal(await p.inputValue(`${campo('horizontes', 'uh')} input`), 'UH-07');
     if (quien) await elegirEvaluador('horizontes', texto, quien);
-    await p.fill(`${campo('horizontes', 'n_horizontes')} input`, '4');
+    assert.equal(await p.locator(campo('horizontes', 'n_horizontes')).count(), 0, 'el n.º de horizontes lo cuenta la planilla');
     await foto(campo('horizontes', 'foto_perfil'));
     for (const [i, d] of designaciones.entries()) {
       await p.click(`${ficha('horizontes')} .btn-agregar`);
@@ -155,7 +155,6 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
       await foto(`${item} .campo[data-f="foto_detalle"]`);
     }
     await llenarVisibles(ficha('horizontes'));
-    assert.equal(await p.inputValue(`${campo('horizontes', 'n_horizontes')} input`), '4', 'el número de horizontes no se calcula solo');
     await p.click('#btn-guardar');
   }
   await registrarHorizontes(null, '', [['S', 'O', 'i', undefined, 0, 0, 'Oi'], ['S', 'A', '', undefined, 0, 1, 'A1']], 0);
@@ -211,7 +210,12 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   await p.fill(`${campo('raices', 'anio_plantacion')} input`, '2022');
   await llenarVisibles(ficha('raices'));
   await foto(campo('raices', 'foto_individuo'));
-  // La foto del sistema radicular queda en blanco: igual se guarda.
+  // Sin la foto del sistema radicular no se guarda (las fotos son obligatorias)…
+  await p.click('#btn-guardar');
+  assert.match(await p.textContent('#errores'), /Fotografía del sistema radicular: falta la fotografía/);
+  await foto(campo('raices', 'foto_raices'));
+  // …pero un dato sin respuesta (la vitalidad) puede quedar en blanco.
+  await p.selectOption(`${campo('raices', 'vitalidad')} select`, '');
   await p.click('#btn-guardar');
   await p.waitForFunction(() => document.getElementById('count').textContent === '6');
   await p.click('.tab[data-view="list"]');
@@ -270,13 +274,12 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.equal(hz.find((x) => x.datos.designacion === 'Oe').datos.revision_tecnica, 'Pendiente de revisión técnica');
   assert.equal(hz.find((x) => x.datos.designacion === '2Btss1').datos.sufijo_2, 'ss · Superficies de fricción (slickensides)');
   assert.ok(hz.every((x) => x.datos.calicata === '12'));
-  assert.equal(recibidas.filter((x) => x.tipo === 'horizontes').map((x) => x.datos.n_horizontes).join(), '4,4');
   assert.match(hz[0].fotos.foto_detalle.nombre, /^C12_\d{8}_Horizontes-.{4}_H1-/);
   const mu = recibidas.find((x) => x.tipo === 'muestra');
   assert.equal(mu.datos.codigo_mi, 'UH-07-12-MI');
   assert.ok(mu.fotos.foto_ma && mu.fotos.foto_mi);
   assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.evaluador, 'ANA PÉREZ');
-  assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.en_blanco, 'Fotografía del sistema radicular');
+  assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.en_blanco, 'Vitalidad');
   assert.equal(cal.datos.en_blanco, '');
   await p.waitForFunction(() => document.getElementById('n-pendientes').textContent === '0');
   console.log('✓ sincronizado:', JSON.stringify(porTipo));

@@ -19,7 +19,8 @@ Cinco fichas, cada una con punto GPS (UTM 19S) y fotos etiquetadas:
 2. **Horizontes**: pestaña aparte. Se elige el código de calicata y se van
    **agregando horizontes** (O, A1, A2, B…), cada uno con su foto. Varias
    personas pueden registrar horizontes de la misma calicata (un registro cada
-   una); se juntan por el código. N.º de horizontes se escribe a mano.
+   una); se juntan por el código. El n.º de horizontes NO va en la app: lo
+   cuenta la hoja Avance (columna «Número de horizontes»).
 3. **Muestras**: un registro por toma; se marcan MA y/o MI, extracción común,
    un código y una foto por muestra.
 4. **Humedad**: una evaluación por calicata + **mediciones por profundidad** que

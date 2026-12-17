@@ -49,8 +49,9 @@ Al cerrarla queda el resumen, por ejemplo **Horizonte 2 · A1 · 5–25 cm**.
   que ya no corresponden se limpian. Lo no previsto va por **«Otra
   designación»**: exige una justificación en Observaciones y queda marcado
   *Pendiente de revisión técnica* en la planilla.
-- **Número de horizontes** de la calicata se escribe a mano (el total del
-  perfil, aunque esa persona registre solo algunos).
+- El **número de horizontes** de la calicata no se pide en la app: lo cuenta
+  la planilla (hoja *Avance*, columna *Número de horizontes*), sumando los
+  horizontes que registró cada persona.
 - En la planilla cada horizonte es **una fila** de la hoja *Horizontes*, con el
   código de calicata, la UH, la fecha y el evaluador repetidos para poder filtrar.
 
@@ -76,8 +77,8 @@ Las mediciones de humedad funcionan igual (hoja *Mediciones humedad*).
   «⚠ N en blanco» y la planilla tiene la columna *Campos en blanco*. Al
   corregir, lo que falta aparece marcado en amarillo.
 - **Sí impiden guardar:** el código de calicata (en raíces, el código de
-  individuo y la UH), la fecha y el punto GPS, que identifican el registro y
-  nombran las fotos; los datos con error (fuera de rango, fin de horizonte
+  individuo y la UH), la fecha, el punto GPS y **las fotografías**, que
+  identifican el registro y la calicata; los datos con error (fuera de rango, fin de horizonte
   menor que el inicio, tipo de erosión que no cuadra, «Otra designación» sin
   justificación), y en Horizontes/Humedad al menos un horizonte/medición.
   Los campos que dependen de otro (p. ej. *foto de la limitante*) solo aparecen

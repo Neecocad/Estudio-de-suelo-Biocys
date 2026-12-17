@@ -304,14 +304,14 @@ class Grupo {
       if (ctl.wrap.classList.contains('hidden') || k.t === 'auto') continue;
       let msg = '';
       // «falta» = quedó en blanco: se puede guardar igual y completar después
-      // con ✏️. Solo lo que identifica el registro (calicata, fecha, punto y
-      // los campos `clave`) y los datos con error impiden guardar.
+      // con ✏️. Solo lo que identifica el registro (calicata, fecha, punto,
+      // fotos y los campos `clave`) y los datos con error impiden guardar.
       const clave = k.clave || k.t === 'calicata' || k.f === 'fecha';
       let falta = false;
       if (k.t === 'gps') {
         if (!this.form.punto) msg = 'falta tomar el punto';
       } else if (k.t === 'foto') {
-        if (!this.fotos[k.f] && !k.opcional) { msg = 'falta la fotografía'; falta = true; }
+        if (!this.fotos[k.f] && !k.opcional) msg = 'falta la fotografía'; // obligatoria: identifica el registro
       } else if (vacio(v[k.f])) {
         if (!k.opcional) {
           msg = k.otro && ctl.cb && ctl.cb.valor === OPCION_OTRO ? 'falta escribir el nombre' : 'falta completar';

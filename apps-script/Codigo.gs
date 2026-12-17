@@ -108,7 +108,6 @@ const TIPOS = {
       ["Coordenada Este","utm_este"],
       ["Coordenada Norte","utm_norte"],
       ["Fotografía del perfil completo","foto_perfil"],
-      ["Número de horizontes de la calicata","n_horizontes"],
       ["Huso UTM","huso"],
       ["Latitud","latitud"],
       ["Longitud","longitud"],
@@ -681,7 +680,7 @@ function _guardarFoto(carpeta, dataUrl, nombre, anterior) {
 // cambia AVANCE_VERSION o desde el menú «Estudio de suelo».
 
 const HOJA_AVANCE = 'Avance';
-const AVANCE_VERSION = '2';
+const AVANCE_VERSION = '3';
 const FILA_TABLA = 8;
 
 function _asegurarAvance(forzar) {
@@ -724,7 +723,7 @@ function _construirAvance(sh) {
     sh.getRange(5, i + 1).setFormula(k[1]).setFontSize(16).setFontWeight('bold').setFontColor('#5a3b22');
   });
 
-  const titulos = ['Calicata', 'Unidad homogénea', 'Sector', 'Descripción', 'Horizontes', 'Muestras análisis químico (MA)',
+  const titulos = ['Calicata', 'Unidad homogénea', 'Sector', 'Descripción', 'Número de horizontes', 'Muestras análisis químico (MA)',
     'Muestras densidad (MI)', 'Evaluaciones de humedad', 'Mediciones de humedad', 'Estado'];
   sh.getRange(FILA_TABLA, 1, 1, titulos.length).setValues([titulos]).setFontWeight('bold').setWrap(true)
     .setBackground('#f6efe6').setVerticalAlignment('middle');
