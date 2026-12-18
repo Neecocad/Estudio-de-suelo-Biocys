@@ -181,10 +181,13 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   await p.fill(`${m} .campo[data-f="rep2"] input`, '13');
   await llenarVisibles(ficha('humedad'));
   assert.equal(await p.inputValue(`${m} .campo[data-f="promedio"] input`), '17.67'); // 10, 13 y 30 (rep3 rellenada)
-  await foto(`${m} .campo[data-f="foto_medicion"]`);
+  // La foto de la medición es opcional: se guarda sin ella. Sin foto, el punto
+  // GPS (que sigue siendo obligatorio) se toma con el botón.
+  await p.click(`${campo('humedad', 'punto')} .btn-gps`);
+  await p.waitForFunction(() => document.querySelector('.ficha[data-ficha="humedad"] [data-gps="este"]').value !== '');
   await p.click('#btn-guardar');
   await p.waitForFunction(() => document.getElementById('count').textContent === '4');
-  console.log('✓ humedad guardada');
+  console.log('✓ humedad guardada (sin foto de la medición)');
 
   // ===== Muestras MA + MI (extracción común) y raíces =====
   await p.click('.selector-ficha [data-ficha="muestra"]');
@@ -295,6 +298,9 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.evaluador, 'ANA PÉREZ');
   assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.en_blanco, 'Vitalidad');
   assert.equal(cal.datos.en_blanco, '');
+  const hum = recibidas.find((x) => x.tipo === 'humedad');
+  assert.equal(hum.datos.en_blanco, '', 'sin foto de medición no cuenta como en blanco');
+  assert.deepEqual(Object.keys(recibidas.find((x) => x.tipo === 'medicion_humedad').fotos), []);
   await p.waitForFunction(() => document.getElementById('n-pendientes').textContent === '0');
   console.log('✓ sincronizado:', JSON.stringify(porTipo));
 

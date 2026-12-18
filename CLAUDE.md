@@ -29,7 +29,7 @@ Cinco fichas, cada una con punto GPS (UTM 19S) y fotos etiquetadas:
 3. **Muestras**: un registro por toma; se marcan MA y/o MI, extracción común,
    un código y una foto por muestra.
 4. **Humedad**: una evaluación por calicata + **mediciones por profundidad** que
-   se van agregando, cada una con su foto.
+   se van agregando; la foto de cada medición es opcional.
 5. **Raíces**: una por individuo evaluado.
 
 Fuente de campos y listas: `datos/Informacion_de_UH_y_calicatas.xlsx`, solo las

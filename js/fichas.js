@@ -563,8 +563,9 @@ const humedadFicha = {
         calc: (v) => promedio(v.rep1, v.rep2, v.rep3) },
       { f: 'observaciones', n: 'Observaciones de la medición', t: 'area', opcional: true,
         ph: 'Piedras, raíces, dificultades de contacto…' },
-      { f: 'foto_medicion', n: 'Fotografía de la medición', t: 'foto', etiqueta: 'Medición',
-        ayuda: 'Posición del instrumento y profundidad.' },
+      // Opcional a pedido del equipo: la medición se guarda aunque no haya foto.
+      { f: 'foto_medicion', n: 'Fotografía de la medición', t: 'foto', etiqueta: 'Medición', opcional: true,
+        ayuda: 'Posición del instrumento y profundidad (opcional).' },
     ],
   },
   finales: [observaciones()],
