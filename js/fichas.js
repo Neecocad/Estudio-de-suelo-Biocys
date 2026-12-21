@@ -487,10 +487,11 @@ const muestraFicha = {
     {
       titulo: 'Fotografía',
       campos: [
-        { f: 'foto_ma', n: 'Fotografía muestra análisis químico', t: 'foto', etiqueta: 'Muestra análisis químico (MA)',
-          si: (v) => tiene(v, '(MA)'), ayuda: 'Lugar de extracción y muestra embalada.' },
-        { f: 'foto_mi', n: 'Fotografía muestra inalterada (cilindro)', t: 'foto', etiqueta: 'Muestra inalterada (MI)',
-          si: (v) => tiene(v, '(MI)'), ayuda: 'Extracción con el cilindro: identificación e integridad de la muestra.' },
+        // Fotos opcionales a pedido del equipo: la muestra se guarda aunque no haya foto.
+        { f: 'foto_ma', n: 'Fotografía muestra análisis químico', t: 'foto', etiqueta: 'Muestra análisis químico (MA)', opcional: true,
+          si: (v) => tiene(v, '(MA)'), ayuda: 'Lugar de extracción y muestra embalada (opcional).' },
+        { f: 'foto_mi', n: 'Fotografía muestra inalterada (cilindro)', t: 'foto', etiqueta: 'Muestra inalterada (MI)', opcional: true,
+          si: (v) => tiene(v, '(MI)'), ayuda: 'Extracción con el cilindro: identificación e integridad de la muestra (opcional).' },
         observaciones(),
       ],
     },

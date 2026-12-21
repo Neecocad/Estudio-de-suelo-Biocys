@@ -200,7 +200,7 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.match(await p.textContent(`${campo('muestra', 'profundidad_real')} .hint.warn`), /objetivo es 40 cm/);
   await llenarVisibles(ficha('muestra'));
   await foto(campo('muestra', 'foto_ma'));
-  await foto(campo('muestra', 'foto_mi'));
+  // La foto de la muestra MI es opcional: se guarda sin ella.
   await p.click('#btn-guardar');
   await p.waitForFunction(() => document.getElementById('count').textContent === '5');
 
@@ -294,7 +294,8 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.match(hz[0].fotos.foto_detalle.nombre, /^C12_\d{8}_Horizontes-.{4}_H1-/);
   const mu = recibidas.find((x) => x.tipo === 'muestra');
   assert.equal(mu.datos.codigo_mi, 'UH-07-12-MI');
-  assert.ok(mu.fotos.foto_ma && mu.fotos.foto_mi);
+  assert.ok(mu.fotos.foto_ma && !mu.fotos.foto_mi, 'foto MA sí, MI omitida');
+  assert.equal(mu.datos.en_blanco, '', 'una foto opcional no cuenta como en blanco');
   assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.evaluador, 'ANA PÉREZ');
   assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.en_blanco, 'Vitalidad');
   assert.equal(cal.datos.en_blanco, '');

@@ -27,7 +27,7 @@ Cinco fichas, cada una con punto GPS (UTM 19S) y fotos etiquetadas:
    La foto del perfil completo es opcional (dos evaluadores pueden trabajar a
    la vez); Avance cuenta las fotos del perfil por calicata.
 3. **Muestras**: un registro por toma; se marcan MA y/o MI, extracción común,
-   un código y una foto por muestra.
+   un código por muestra; la foto de cada muestra es opcional.
 4. **Humedad**: una evaluación por calicata + **mediciones por profundidad** que
    se van agregando; la foto de cada medición es opcional.
 5. **Raíces**: una por individuo evaluado.

@@ -61,6 +61,8 @@ Al cerrarla queda el resumen, por ejemplo **Horizonte 2 · A1 · 5–25 cm**.
   (0 = falta tomarla; 2 = se tomó dos veces).
 - En **Humedad** la foto de cada medición es **opcional**. Si no se toma
   ninguna foto, el punto GPS se toma con el botón **📍 Tomar punto**.
+- En **Muestras** las fotos de MA y MI también son **opcionales** (mismo
+  cuidado con el punto GPS si no se toma ninguna).
 - En la planilla cada horizonte es **una fila** de la hoja *Horizontes*, con el
   código de calicata, la UH, la fecha y el evaluador repetidos para poder filtrar.
 
