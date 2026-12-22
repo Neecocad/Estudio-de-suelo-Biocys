@@ -51,7 +51,7 @@ export function resetUrl() {
 function plano(obj, fotos) {
   const out = {};
   for (const [k, v] of Object.entries(obj)) {
-    if (k === 'fotos' || (v && typeof v === 'object' && !Array.isArray(v))) continue;
+    if (k === 'fotos' || k === 'miniatura' || (v && typeof v === 'object' && !Array.isArray(v))) continue;
     if (Array.isArray(v) && v.length && typeof v[0] === 'object') continue; // ítems
     out[k] = Array.isArray(v) ? v.join(', ') : v;
   }
@@ -91,6 +91,21 @@ export function partes(reg) {
   return lista;
 }
 
+// Cuerpo del envío. Las fotos (base64) son casi todo el tamaño: en base64 solo
+// «+», «/» y «=» necesitan codificarse, así que se reemplazan directamente en
+// vez de pasar varios MB por encodeURIComponent (menos copias en memoria).
+function cuerpo(parte, versionApp) {
+  const fotos = parte.fotos || {};
+  const sinFotos = { ...parte, fotos: Object.fromEntries(Object.keys(fotos).map((f) => [f, { nombre: fotos[f].nombre, dataUrl: `@@FOTO_${f}@@` }])) };
+  let texto = encodeURIComponent(JSON.stringify({ tipo: 'suelo_santiago_solar', version_app: versionApp, parte: sinFotos }));
+  for (const f of Object.keys(fotos)) {
+    const marca = encodeURIComponent(`@@FOTO_${f}@@`);
+    const b64 = (fotos[f].dataUrl || '').replace(/[+/=:;,]/g, (c) => ({ '+': '%2B', '/': '%2F', '=': '%3D', ':': '%3A', ';': '%3B', ',': '%2C' }[c]));
+    texto = texto.replace(marca, () => b64);
+  }
+  return 'data=' + texto;
+}
+
 async function enviarParte(url, parte, versionApp) {
   const control = new AbortController();
   const reloj = setTimeout(() => control.abort(), TIEMPO_MAX_MS);
@@ -101,7 +116,7 @@ async function enviarParte(url, parte, versionApp) {
     resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' },
-      body: 'data=' + encodeURIComponent(JSON.stringify({ tipo: 'suelo_santiago_solar', version_app: versionApp, parte })),
+      body: cuerpo(parte, versionApp),
       signal: control.signal,
     });
   } catch (err) {
@@ -126,15 +141,17 @@ export async function sincronizar(versionApp, onProgreso) {
   const url = getUrl();
   if (!url) throw new Error('Falta configurar la dirección de sincronización (Configuración, más abajo).');
 
-  const pendientes = (await DB.getRegistros())
-    .filter((r) => !r.sincronizado)
-    .sort((a, b) => (a.fecha_creacion || '').localeCompare(b.fecha_creacion || ''));
+  // Solo los IDs: cada registro (con sus fotos) se carga recién cuando le toca
+  // y se suelta después. Cargar todos juntos dejaba sin memoria al iPhone, que
+  // cerraba y recargaba la página en medio de la sincronización.
+  const pendientes = await DB.idsPendientes();
   const fallidos = [];
   let enviados = 0;
 
   for (let i = 0; i < pendientes.length; i++) {
-    const reg = pendientes[i];
-    const ps = partes(reg);
+    const reg = await DB.getRegistro(pendientes[i]);
+    if (!reg || reg.sincronizado) continue;
+    let ps = partes(reg);
     const ok = new Set(reg.partes_ok || []);
     try {
       for (let j = 0; j < ps.length; j++) {
@@ -142,6 +159,7 @@ export async function sincronizar(versionApp, onProgreso) {
         if (onProgreso) onProgreso(i + 1, pendientes.length, ps.length > 1 ? ` (parte ${j + 1} de ${ps.length})` : '');
         if (!navigator.onLine) throw new Error('El equipo quedó sin conexión');
         await enviarParte(url, ps[j], versionApp);
+        ps[j].fotos = null; // ya enviada: se suelta la memoria de sus fotos
         ok.add(ps[j].id);
         reg.partes_ok = [...ok];
         await DB.updateRegistro(reg);
@@ -154,9 +172,11 @@ export async function sincronizar(versionApp, onProgreso) {
       enviados++;
     } catch (err) {
       reg.error_sincronizacion = err.message;
-      fallidos.push({ reg, motivo: err.message });
+      fallidos.push({ reg: { fecha: reg.fecha, ficha: reg.ficha, calicata: reg.calicata, uh: reg.uh,
+        codigo_individuo: reg.codigo_individuo }, motivo: err.message });
     }
     await DB.updateRegistro(reg);
+    ps = null;
   }
   return { enviados, total: pendientes.length, fallidos };
 }

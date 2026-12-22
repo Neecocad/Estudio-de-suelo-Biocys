@@ -228,6 +228,9 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   await p.click('.tab[data-view="list"]');
   assert.match(await p.textContent('.card:has(strong:text-is("Raíces · Individuo IND-5 · UH-07")) .card-sub.blanco'), /1 en blanco/);
   await p.click('.tab[data-view="form"]');
+  // La lista usa miniaturas pequeñas, no las fotos completas (memoria en iPhone).
+  const tamanos = await p.$$eval('#lista img.card-foto', (is) => is.map((i) => i.src.length));
+  assert.ok(tamanos.length >= 5 && tamanos.every((n) => n < 30000), `miniaturas livianas: ${tamanos}`);
   console.log('✓ muestras y raíces guardadas (raíces con un campo en blanco)');
 
   // ===== Corrección del primer registro de horizontes: punto y fotos bloqueados; se quita A1 =====
@@ -299,11 +302,28 @@ const URL_SYNC = 'https://script.google.com/macros/s/PRUEBA/exec';
   assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.evaluador, 'ANA PÉREZ');
   assert.equal(recibidas.find((x) => x.tipo === 'raices').datos.en_blanco, 'Vitalidad');
   assert.equal(cal.datos.en_blanco, '');
+  assert.ok(recibidas.every((x) => !('miniatura' in x.datos)), 'la miniatura no viaja a la planilla');
   const hum = recibidas.find((x) => x.tipo === 'humedad');
   assert.equal(hum.datos.en_blanco, '', 'sin foto de medición no cuenta como en blanco');
   assert.deepEqual(Object.keys(recibidas.find((x) => x.tipo === 'medicion_humedad').fotos), []);
   await p.waitForFunction(() => document.getElementById('n-pendientes').textContent === '0');
   console.log('✓ sincronizado:', JSON.stringify(porTipo));
+
+  // Registros guardados antes de la v16 no tienen miniatura: se crea sola al ver la lista.
+  await p.evaluate(() => new Promise((ok) => {
+    indexedDB.open('suelo-santiago-solar').onsuccess = (e) => {
+      const t = e.target.result.transaction('registros', 'readwrite');
+      const st = t.objectStore('registros');
+      st.openCursor().onsuccess = (ev) => { const c = ev.target.result; if (c) { const v = c.value; delete v.miniatura; c.update(v); c.continue(); } };
+      t.oncomplete = ok;
+    };
+  }));
+  const sincAntes = await p.textContent('#n-sincronizadas');
+  await p.click('.tab[data-view="list"]');
+  await p.waitForFunction(() => document.querySelectorAll('#lista img.card-foto').length >= 5);
+  assert.ok((await p.$$eval('#lista img.card-foto', (is) => is.map((i) => i.src.length))).every((n) => n < 30000));
+  await p.click('.tab[data-view="sync"]');
+  assert.equal(await p.textContent('#n-sincronizadas'), sincAntes, 'crear miniaturas no cambia el estado de sincronización');
 
   // Excel sin internet
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btn-excel')]);

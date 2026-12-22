@@ -1,6 +1,6 @@
 // Almacenamiento offline con IndexedDB (la "base de datos" interna del navegador).
 // Un solo almacén, `registros`: una fila por registro de cualquiera de las
-// cuatro fichas (campo `ficha`: calicata, muestra, humedad o raices). Los
+// cinco fichas (campo `ficha`: calicata, horizontes, muestra, humedad o raices). Los
 // horizontes y las mediciones de humedad viajan DENTRO de su registro.
 // Las fotos se guardan en base64 hasta que se sincronizan (y después también,
 // para poder descargarlas o corregir el registro).
@@ -64,4 +64,48 @@ export function getRegistro(id) {
 
 export function getRegistros() {
   return tx('readonly', (s) => s.getAll()).then((r) => r || []);
+}
+
+// ---------- Lectura liviana (para que el iPhone no se quede sin memoria) ----------
+// Cada registro guarda sus fotos en alta resolución DOS veces (con y sin
+// etiqueta). Cargar todos a la vez (getAll) puede ocupar cientos de MB y en
+// iPhone Safari cierra la página y la vuelve a abrir. Estas funciones recorren
+// los registros de a uno y se quedan solo con lo que se necesita.
+
+// Recorre los registros con un cursor: `fn(reg)` devuelve lo que se guarda
+// (o undefined para omitirlo). El registro completo se libera enseguida.
+export function recorrer(fn) {
+  return open().then((db) => new Promise((resolve, reject) => {
+    const out = [];
+    const t = db.transaction(STORE, 'readonly');
+    const req = t.objectStore(STORE).openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (!c) return;
+      const x = fn(c.value);
+      if (x !== undefined) out.push(x);
+      c.continue();
+    };
+    t.oncomplete = () => resolve(out);
+    t.onerror = () => reject(t.error);
+  }));
+}
+
+// IDs de los registros pendientes de sincronizar, en orden de creación.
+export function idsPendientes() {
+  return tx('readonly', (s) => s.index('sincronizado').getAllKeys(IDBKeyRange.only(0)))
+    .then((ids) => (ids || []).sort((a, b) => a - b));
+}
+
+// Guarda la miniatura sin pisar otros cambios (lee y escribe en la misma
+// transacción: no puede deshacer, p. ej., la marca de «sincronizado»).
+export function guardarMiniatura(id, miniatura) {
+  return open().then((db) => new Promise((resolve, reject) => {
+    const t = db.transaction(STORE, 'readwrite');
+    const st = t.objectStore(STORE);
+    const req = st.get(id);
+    req.onsuccess = () => { if (req.result) { req.result.miniatura = miniatura; st.put(req.result); } };
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error);
+  }));
 }

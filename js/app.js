@@ -4,10 +4,11 @@
 import * as DB from './db.js';
 import * as XP from './export.js';
 import * as SYNC from './sync.js';
+import * as FOTOS from './fotos.js';
 import { FICHAS, FICHA, PROYECTO } from './fichas.js';
 import { Formulario, hoyLocal, uuid } from './formulario.js';
 
-const VERSION = 'v15';
+const VERSION = 'v16';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -133,6 +134,7 @@ async function guardar(e) {
     const editando = f.editando;
     reg.record_id = editando ? editando.record_id : uuid();
     reg.en_blanco = enBlanco.map((x) => x.campo).join('; ');
+    try { reg.miniatura = await FOTOS.miniatura(fotoPrincipal(reg)); } catch { reg.miniatura = ''; }
     nombresDeFotos(reg);
     if (editando) {
       // Mismo registro (mismo id local y record_id): se reemplaza y queda
@@ -204,9 +206,9 @@ async function alCambiarHumedad() {
   if (cal === calicataHumedad) return;
   calicataHumedad = cal;
   if (!cal || f.valor('fecha_calicata')) return;
-  const regs = (await DB.getRegistros()).filter((r) => r.ficha === 'calicata' && r.calicata === cal);
-  if (regs.length) {
-    const fecha = regs.map((r) => r.fecha).sort()[0];
+  const fechas = await DB.recorrer((r) => (r.ficha === 'calicata' && r.calicata === cal ? r.fecha : undefined));
+  if (fechas.length) {
+    const fecha = fechas.sort()[0];
     f.fijar('fecha_calicata', fecha);
     toast(`Fecha de la calicata ${cal}: ${fecha.split('-').reverse().join('-')}`);
   }
@@ -215,13 +217,51 @@ async function alCambiarHumedad() {
 // ---------- Lista de registros ----------
 let filtro = 'todas';
 
-function primeraFoto(r) {
-  const fotos = Object.values(r.fotos || {});
-  return fotos.length ? fotos[0].dataUrl : '';
+// Foto que representa al registro en la lista: la primera del registro o, si
+// no tiene, la de su primer horizonte/medición.
+function fotoPrincipal(r) {
+  const f = Object.values(r.fotos || {})[0];
+  if (f) return f.dataUrl;
+  const rep = FICHA[r.ficha].repetible;
+  for (const it of (rep && r[rep.f]) || []) {
+    const g = Object.values(it.fotos || {})[0];
+    if (g) return g.dataUrl;
+  }
+  return '';
+}
+
+// Copia del registro SIN fotos, para la lista (las fotos completas quedan en
+// la base de datos y no se cargan en memoria).
+function liviano(r) {
+  const out = { ...r, fotos: undefined, tieneFoto: !!fotoPrincipal(r) };
+  const rep = FICHA[r.ficha] && FICHA[r.ficha].repetible;
+  if (rep && Array.isArray(r[rep.f])) out[rep.f] = r[rep.f].map(({ fotos, ...x }) => x);
+  return out;
+}
+
+// Registros antiguos sin miniatura: se hacen de a una, en segundo plano.
+let haciendoMiniaturas = false;
+async function completarMiniaturas(ids) {
+  if (haciendoMiniaturas || sincronizando || !ids.length) return;
+  haciendoMiniaturas = true;
+  try {
+    for (const id of ids) {
+      if (sincronizando) break;
+      const reg = await DB.getRegistro(id);
+      if (!reg) continue;
+      const mini = await FOTOS.miniatura(fotoPrincipal(reg)).catch(() => '');
+      if (!mini) continue;
+      await DB.guardarMiniatura(id, mini);
+      const img = document.querySelector(`.card[data-id="${id}"] .card-foto`);
+      if (img) img.outerHTML = `<img class="card-foto" src="${mini}" alt="" />`;
+    }
+  } finally {
+    haciendoMiniaturas = false;
+  }
 }
 
 async function refrescarLista() {
-  const regs = (await DB.getRegistros()).sort((a, b) => (b.fecha_creacion || '').localeCompare(a.fecha_creacion || ''));
+  const regs = (await DB.recorrer(liviano)).sort((a, b) => (b.fecha_creacion || '').localeCompare(a.fecha_creacion || ''));
   const pendientes = regs.filter((r) => !r.sincronizado).length;
   $('count').textContent = regs.length;
   $('n-pendientes').textContent = pendientes;
@@ -241,10 +281,10 @@ async function refrescarLista() {
   }
   lista.innerHTML = visibles.map((r) => {
     const ficha = FICHA[r.ficha];
-    const foto = primeraFoto(r);
+    const foto = r.miniatura || '';
     return `
     <div class="card" data-id="${r.id}">
-      ${foto ? `<img class="card-foto" src="${foto}" alt="" />` : '<div class="card-foto"></div>'}
+      ${foto ? `<img class="card-foto" src="${foto}" alt="" loading="lazy" />` : '<div class="card-foto"></div>'}
       <div class="card-main">
         <div>${ficha.icono} <strong>${esc(ficha.resumen(r))}</strong>
           ${r.sincronizado ? '<span class="tag ok">✓ Sincronizado</span>' : '<span class="tag">Pendiente</span>'}</div>
@@ -260,6 +300,7 @@ async function refrescarLista() {
       </div>
     </div>`;
   }).join('');
+  completarMiniaturas(visibles.filter((r) => r.tieneFoto && !r.miniatura).map((r) => r.id));
 }
 
 async function accionLista(e) {
@@ -312,13 +353,16 @@ function setupNetwork() {
 }
 
 // ---------- Sincronización ----------
+let sincronizando = false;
 async function sincronizar() {
+  if (sincronizando) return;
   const btn = $('btn-sync');
   const info = $('sync-info');
   const barra = $('sync-progreso');
   const listaFallidos = $('sync-fallidos');
   if (!navigator.onLine) { toast('Sin conexión: sincroniza cuando tengas señal', 4000); return; }
   btn.disabled = true;
+  sincronizando = true;
   listaFallidos.classList.add('hidden');
   barra.classList.remove('hidden');
   try {
@@ -344,6 +388,7 @@ async function sincronizar() {
     toast(err.message, 4500);
   } finally {
     btn.disabled = false;
+    sincronizando = false;
     setTimeout(() => barra.classList.add('hidden'), 1500);
     await refrescarLista();
   }

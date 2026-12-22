@@ -84,6 +84,11 @@ se toma únicamente el listado de calicatas → UH → sector y la lista de UH.
   corriendo (Chromium + GPS simulado + servidor de sincronización simulado).
 - Al cambiar cualquier archivo cacheado, subir `CACHE` en `sw.js` y `VERSION` en
   `js/app.js`.
+- **Memoria (iPhone):** nunca cargar todos los registros con sus fotos
+  (`DB.getRegistros()` solo para exportar). La lista usa `DB.recorrer(liviano)`
+  y miniaturas (`reg.miniatura`, ~160 px); la sincronización carga los
+  pendientes de a uno (`DB.idsPendientes()`). Safari en iPhone recarga la
+  página cuando se queda sin memoria.
 - Sincronización por partes (`js/sync.js`): el registro con sus fotos y, aparte,
   cada horizonte/medición con la suya. Upsert por `record_id` / `item_id`.
 - Cambiar `apps-script/Codigo.gs` no basta: hay que pegarlo en el editor de

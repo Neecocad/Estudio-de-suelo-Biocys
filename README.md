@@ -159,6 +159,14 @@ Celular ──▶ Apps Script (/exec) ──▶ Planilla: Avance · Calicatas ·
 - **Descargas sin internet** (pestaña Sincronizar): Excel con una hoja por tipo
   de dato y .zip con las fotos ordenadas por carpeta.
 
+### Si un iPhone recarga la página al sincronizar
+
+Safari en iPhone cierra y vuelve a abrir la página cuando se queda sin
+memoria. Desde la v16 la app carga los registros de a uno al sincronizar y la
+lista usa miniaturas pequeñas. Si aun así pasa: sincronizar más seguido (menos
+registros pendientes a la vez), cerrar otras apps y pestañas, y avisar cuántos
+registros y fotos tenía pendientes.
+
 ## Pendiente de definir con el equipo
 
 - **Planilla y carpeta de destino**: crear la planilla, pegar el script y pasar

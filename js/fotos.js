@@ -23,6 +23,19 @@ export function dataUrlABlob(dataUrl) {
   return new Blob([bytes], { type: (cab.match(/data:([^;]+)/) || [])[1] || 'image/jpeg' });
 }
 
+// Miniatura pequeña (≈160 px) para la lista de registros: mostrar las fotos
+// completas en cada tarjeta gasta mucha memoria (sobre todo en iPhone).
+export async function miniatura(dataUrl, lado = 160) {
+  if (!dataUrl) return '';
+  const img = await cargarImagen(dataUrlABlob(dataUrl));
+  const esc = Math.min(1, lado / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * esc);
+  c.height = Math.round(img.height * esc);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+
 function cargarImagen(archivo) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(archivo);
